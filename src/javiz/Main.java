@@ -27,21 +27,20 @@ public final class Main {
         Map.entry("inter.woff2","font/woff2"), Map.entry("inter-ext.woff2","font/woff2"),
         Map.entry("logo.svg","image/svg+xml"));
     private final Path demo;
-    private final RecentProjects recent;
+    private final RecentProjects recent = new RecentProjects();
     private final AtomicBoolean busy = new AtomicBoolean();
     private final AtomicLong lastActive = new AtomicLong(System.currentTimeMillis());
     private volatile Session current;
     private record Session(Path path, Snapshot data, String revision, byte[] json) {}
 
-    private Main(boolean headless) throws Exception {
-        recent = new RecentProjects(headless);
+    private Main() throws Exception {
         Path location = Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
         demo = location.resolve("order-service");
     }
 
     public static void main(String[] args) throws Exception {
         List<String> options = Arrays.asList(args);
-        Main app = new Main(options.contains("--headless"));
+        Main app = new Main();
         int project = options.indexOf("--project");
         app.load(project >= 0 ? Path.of(args[project+1]) : app.demo);
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);

@@ -61,11 +61,19 @@
 
   <header>
     <h1>Javiz</h1>
-    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.4.0 · 29 grudnia 2026</p>
+    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.5.0 · 30 grudnia 2026</p>
   </header>
 
   <section>
     <h2>Wydania</h2>
+    <article>
+      <h3>2026-12-30 — <span class="changed">Javiz 1.5.0 · prostszy przepływ i katalog wzorców</span></h3>
+      <ul>
+        <li>Wybierz endpoint, aby obejrzeć przewidywaną ścieżkę sukcesu. Ikony przy krokach otwierają pominięte operacje. <strong>Szczegóły</strong> pozwalają przejść przez pełny plan wywołań.</li>
+        <li>W zakładce <strong>Wzorce</strong> każdy z dziesięciu schematów ma przykład objaśniający role, gdy projekt nie zawiera dopasowania. Kółko przewija stronę bez zmiany poziomu.</li>
+        <li>Historia projektów działa również po uruchomieniu z parametrem <code>--headless</code>. Testy przeglądarkowe korzystają z odrębnego katalogu historii.</li>
+      </ul>
+    </article>
     <article>
       <h3>2026-12-30 — <span class="changed">Logika biznesowa od żądania do odpowiedzi</span></h3>
       <ul>
@@ -174,8 +182,8 @@
   <section>
     <h2>Pierwsze uruchomienie</h2>
     <ol>
-      <li>Po zbudowaniu paczki uruchom <code>build\1.4.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
-      <li>Kliknij <strong>Otwórz projekt</strong> i wybierz katalog nadrzędny modułów. Analizator pomija m.in. <code>target</code>, <code>build</code>, <code>out</code> i katalogi narzędzi. Oczekuje plików Java w UTF-8. Testy można włączyć w filtrach.</li>
+      <li>Po zbudowaniu paczki uruchom <code>build\1.5.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
+      <li>Kliknij <strong>Otwórz projekt</strong> i wybierz katalog nadrzędny modułów. Analizator pomija m.in. <code>target</code>, <code>build</code>, <code>out</code> i katalogi narzędzi. Oczekuje plików Java w UTF-8. Testy można włączyć w filtrach. Przycisk historii obok <strong>Otwórz projekt</strong> wyświetla ostatnio otwarte katalogi.</li>
       <li>Jeżeli projekt zawiera endpointy, Javiz otworzy <strong>Przepływ</strong>. Pierwszeństwo ma endpoint z wykrytym przejściem do innego serwisu. Wyszukaj inną trasę w panelu po lewej.</li>
       <li>Wyszukaj symbol lub fragment źródła przez <code>Ctrl K</code>. W widoku <strong>Zależności</strong> wybierz klasę w drzewie, aby zmienić centrum grafu. Kliknięcie metody otworzy szczegóły. Kliknięcie przewodu pokaże źródło relacji. Wróć skrótem <code>Alt ←</code>.</li>
       <li>Po zmianach w plikach użyj odświeżania obok nagłówka <strong>Pakiety</strong>. Po zamknięciu kart lokalny serwer kończy pracę po około trzech minutach bezczynności.</li>
@@ -204,7 +212,7 @@
     <h2>Porównywanie implementacji wzorca</h2>
     <ol>
       <li>Otwórz <strong>Wzorce</strong>. W projekcie pokazowym wybierz <code>OrderService</code>, aby zobaczyć architekturę warstwową. W projekcie <code>daletAssetIndexer</code> wyszukaj <code>AssetInfoValueStrategy</code>.</li>
-      <li>Oddal widok do poziomu <strong>Schemat</strong>. Strzałki pokazują, kto korzysta z kontraktu i kto go implementuje. Przerywany obrys oznacza brak dopasowania w widocznej części projektu.</li>
+      <li>Wybierz poziom <strong>Schemat</strong>. Strzałki pokazują, kto korzysta z kontraktu i kto go implementuje. Przerywany obrys oznacza brak dopasowania w widocznej części projektu.</li>
       <li>Przybliż rolę implementacji. Na poziomie <strong>Klasy</strong> zobaczysz jej konkretne typy. Wybierz klasę pod diagramem. W widoku <strong>Metody</strong> kliknij operację, np. <code>resolve()</code>.</li>
       <li>Na poziomie <strong>Kod</strong> zmieniaj implementacje strzałkami pod klockiem. Javiz wyszukuje tę samą nazwę operacji. Jeżeli nazwy się powtarzają, sprawdź sygnaturę. Kliknij numer wiersza, aby otworzyć cały plik.</li>
     </ol>
@@ -212,6 +220,8 @@
   </section>
   <section>
     <h2>Weryfikacja wydania</h2>
+    <p>W paczce 1.5.0 w Edge sprawdzono 52 endpointy konektora oraz 34 indeksatora. Dla każdego z nich oba tryby kończyły się tą samą odpowiedzią. W konektorze widok biznesowy pokazał łącznie 290 kroków z 3489, a w indeksatorze 211 z 11 051. Liczby pomijają karty wejścia i odpowiedzi. Porównanie sprawdza spójność prezentacji, a poprawność ścieżki zależy od analizy statycznej.</p>
+    <p>Sprawdzono nawigację z ikon do źródeł, zwijanie rozgałęzień, schematy niewykrytych wzorców, przełączanie projektów po restarcie i zachowanie dotychczasowego indeksu po próbie otwarcia usuniętego folderu.</p>
     <p>Bez plików testowych sprawdzono 86 diagramów w projekcie <code>daletAssetIndexer</code> i 111 w <code>cn-mediaconnector</code>. W pierwszym projekcie 20 spośród 29 kandydatów na wzorzec Strategy ma zidentyfikowanego klienta, kontrakt i co najmniej dwie implementacje.</p>
     <p>W wersji 1.3.0 przetestowano w Edge otwarcie diagramu i grafu każdego z 52 endpointów projektu <code>cn-mediaconnector</code>. Dla przepływów z rozgałęzieniami sprawdzono rozwinięcie pierwszej alternatywy. Osobne testy objęły kilka gałęzi naraz, zagnieżdżony warunek, niezależne zwijanie, zmianę ścieżki po trafieniu w cache oraz odpowiedzi HTTP 200, 204 i 400.</p>
     <p>W Windows przy skalowaniu 125% sprawdzono, czy systemowy dialog jest na pierwszym planie, czy ma właściwe okno nadrzędne i czy działa w trybie <code>PerMonitorV2</code>.</p>
@@ -231,6 +241,7 @@
 npm ci
 npm test</code></pre>
     <p>Test diagramów można uruchomić dla wskazanych projektów poleceniem <code>node test/patterns.mjs "ścieżka do projektu" "ścieżka do drugiego projektu"</code>.</p>
+    <p>Oba tryby dla wszystkich endpointów projektów testowych sprawdza <code>node test/flows.mjs "katalog konektora" "katalog indeksatora"</code>.</p>
     <p>Źródła aplikacji znajdują się w <code>src/javiz</code> i <code>web</code>. Lokalne zasoby można odtworzyć poleceniem <code>npm run assets</code>. Licencje dołączono w plikach <a href="web/Inter.LICENSE">Inter</a> oraz <a href="web/Lucide.LICENSE">Lucide</a>.</p>
   </section>
 

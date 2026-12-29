@@ -39,6 +39,9 @@ for(const sample of process.argv.slice(2)){
       await p.locator('.p-absent button').nth(i).click()
       assert.equal(await p.locator('.p-levels').innerText(),'Schemat')
       assert.ok(await p.locator('.p-links text').count()>=2)
+      assert.equal(await p.locator('.p-study .p-overview p').count(),3)
+      assert.equal(await p.locator('.p-study [data-act^="source:"]').count(),0)
+      if(!i&&indexer)await capture('Scheme')
       await act('back')
     }
     const ids=await p.locator('.p-result').evaluateAll(nodes=>nodes.map(n=>n.dataset.act))

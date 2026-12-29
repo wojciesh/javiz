@@ -1,6 +1,10 @@
 // Schemat opisuje oczekiwane role. Każde przypisanie ma osobną lokalizację w indeksie.
 export const shapes={
   'Strategy':{
+    example:['Wycena dostawy',
+      'Koszyk prosi o wycenę dla paczki.',
+      'Wspólny kontrakt wyznacza koszt dostawy.',
+      'Kurier liczy koszt według wagi, a odbiór osobisty zwraca zero.'],
     purpose:'Klient wywołuje wspólny kontrakt. Różne klasy mogą dostarczyć wymienne algorytmy.',
     roles:[['Kontekst','Korzysta z operacji bez znajomości konkretnego algorytmu.','component'],
       ['Strategia','Deklaruje wspólne operacje.','brackets'],
@@ -8,46 +12,82 @@ export const shapes={
     edges:['korzysta','implementuje'],reverse:1
   },
   'Porty i adaptery':{
+    example:['Wysyłka potwierdzenia',
+      'Po opłaceniu zamówienia aplikacja zleca wysyłkę potwierdzenia.',
+      'Port określa odbiorcę i treść wiadomości.',
+      'Adapter tłumaczy żądanie na wywołanie dostawcy poczty.'],
     purpose:'Logika aplikacji definiuje port, a adapter realizuje go na granicy z infrastrukturą.',
     roles:[['Serwis','Zleca operację przez port.','layers'],['Port','Definiuje interfejs potrzebny aplikacji.','brackets'],
       ['Adaptery','Łączą port z konkretną technologią.','plug']],edges:['korzysta','implementuje'],reverse:1
   },
   'Architektura warstwowa':{
+    example:['Historia zamówień',
+      'Kontroler odczytuje identyfikator klienta z żądania HTTP.',
+      'Serwis ustala, do których zamówień klient ma dostęp.',
+      'Repozytorium wyszukuje zamówienia w bazie.'],
     purpose:'Kontroler przyjmuje żądanie, serwis realizuje logikę, a repozytorium obsługuje dane.',
     roles:[['Kontroler','Przyjmuje żądanie i deleguje operację.','globe'],['Serwis','Realizuje logikę biznesową.','layers'],
       ['Repozytorium','Udostępnia operacje na danych.','database']],edges:['deleguje','korzysta']
   },
   'Warstwa aplikacyjna':{
+    example:['Anulowanie zamówienia',
+      'Klient wysyła żądanie anulowania zamówienia.',
+      'Kontroler przekazuje identyfikator zamówienia do aplikacji.',
+      'Serwis sprawdza status, zmienia go i zleca zwrot środków.'],
     purpose:'Punkt wejścia HTTP przekazuje żądanie do kontrolera, który wywołuje serwis.',
     roles:[['Endpoint','Wiąże trasę HTTP z metodą.','route'],['Kontroler','Przekazuje żądanie do warstwy aplikacji.','globe'],
       ['Serwis','Udostępnia operacje aplikacji.','layers']],edges:['obsługuje','wywołuje'],reverse:0
   },
   'Observer':{
+    example:['Potwierdzenie płatności',
+      'Serwis płatności ogłasza, że wpłata została przyjęta.',
+      'Zdarzenie przenosi numer zamówienia i wpłaconą kwotę.',
+      'Moduł faktur reaguje na wpłatę i wystawia dokument.'],
     purpose:'Nadawca publikuje zdarzenie. Odbiorca reaguje na jego typ bez bezpośredniej zależności od nadawcy.',
     roles:[['Nadawca','Publikuje zdarzenie o pasującym typie.','send'],['Zdarzenie','Przenosi informację o zmianie.','radio'],
       ['Obserwator','Reaguje na zdarzenie Spring.','bell']],edges:['publikuje','odbiera'],reverse:1
   },
   'Repository':{
+    example:['Zapis zamówienia',
+      'Serwis przekazuje gotowe zamówienie do zapisu.',
+      'Repozytorium zapisuje obiekt i pozwala go odnaleźć po numerze.',
+      'Zamówienie zawiera numer, pozycje i kwotę.'],
     purpose:'Kod wywołujący korzysta z kolekcji obiektów domenowych przez repozytorium.',
     roles:[['Klient','Zleca zapis lub odczyt.','component'],['Repozytorium','Udostępnia operacje na danych.','database'],
       ['Model danych','Reprezentuje przechowywane obiekty.','box']],edges:['korzysta','obsługuje']
   },
   'Builder':{
-    purpose:'Kod wywołujący konfiguruje obiekt krok po kroku. Lombok generuje budowniczego z adnotacji.',
+    example:['Przygotowanie przesyłki',
+      'Sklep rozpoczyna budowę przesyłki.',
+      'Kolejne wywołania ustawiają adres, wagę i opcjonalne ubezpieczenie.',
+      'Po zakończeniu budowy powstaje kompletna przesyłka.'],
+    purpose:'Kod wywołujący konfiguruje obiekt krok po kroku. Budowniczego może również wygenerować Lombok.',
     roles:[['Klient','Rozpoczyna budowanie obiektu.','component'],['Budowniczy','Gromadzi wartości pól.','blocks'],
       ['Produkt','Jest wynikiem budowania.','box']],edges:['konfiguruje','tworzy']
   },
   'Metoda wytwórcza':{
+    example:['Eksport raportu',
+      'Eksporter definiuje przebieg pracy i korzysta z metody tworzącej dokument.',
+      'Eksporter PDF dostarcza własną wersję metody tworzącej dokument.',
+      'Gotowy dokument ma wspólny interfejs niezależnie od formatu.'],
     purpose:'Twórca udostępnia metodę, która dostarcza obiekt określonego typu.',
     roles:[['Twórca','Zawiera metodę wytwórczą.','component'],['Metoda','Tworzy lub dostarcza obiekt.','square-function'],
       ['Produkt','Określa typ wyniku.','box']],edges:['deklaruje','zwraca']
   },
   'Adapter':{
+    example:['Płatność kartą',
+      'Sklep oczekuje operacji pobrania kwoty w złotych.',
+      'Adapter przelicza kwotę na grosze i wywołuje bramkę płatniczą.',
+      'Bramka przyjmuje wyłącznie kwoty w groszach.'],
     purpose:'Adapter udostępnia oczekiwany interfejs i przekłada operacje na API zależności.',
     roles:[['Kontrakt','Interfejs oczekiwany przez klienta.','brackets'],['Adapter','Tłumaczy wywołanie.','plug'],
       ['Zależność','Udostępnia adaptowaną operację.','component']],edges:['implementuje','wywołuje'],reverse:0
   },
   'Facade':{
+    example:['Finalizacja zakupu',
+      'Sklep wywołuje jedną operację złożenia zamówienia.',
+      'Fasada koordynuje rezerwację towaru i przyjęcie zapłaty.',
+      'Magazyn rezerwuje pozycje, a moduł płatności obciąża kartę.'],
     purpose:'Klient korzysta z jednego punktu wejścia do wielu elementów podsystemu.',
     roles:[['Klient','Korzysta z uproszczonego API.','component'],['Fasada','Ukrywa szczegóły współpracy obiektów.','layers'],
       ['Podsystem','Zawiera współpracujące komponenty.','boxes',2]],edges:['korzysta','deleguje']

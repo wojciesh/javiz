@@ -10,15 +10,15 @@ final class RecentProjects {
     private final Path file;
     record Entry(String id, String path, String name, boolean active) {}
 
-    RecentProjects(boolean headless) {
+    RecentProjects() {
         String home = System.getenv("JAVIZ_HOME");
-        file = home != null ? Path.of(home,"recent-projects") :
-            headless ? null : Path.of(System.getProperty("user.home"),".javiz","recent-projects");
+        Path dir = home == null || home.isBlank() ? Path.of(System.getProperty("user.home"),".javiz") : Path.of(home);
+        file = dir.resolve("recent-projects");
     }
 
     private Set<Path> read() {
         Set<Path> paths = new LinkedHashSet<>();
-        if (file == null || !Files.isRegularFile(file)) return paths;
+        if (!Files.isRegularFile(file)) return paths;
         try (var lines = Files.lines(file)) {
             for (String line : lines.limit(LIMIT).toList()) {
                 try {
@@ -31,7 +31,6 @@ final class RecentProjects {
     }
 
     synchronized void remember(Path path) {
-        if (file == null) return;
         Set<Path> paths = new LinkedHashSet<>();
         paths.add(path);
         paths.addAll(read());

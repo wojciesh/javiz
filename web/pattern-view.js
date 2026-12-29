@@ -155,8 +155,8 @@ export function patternView(project,tests,host){
     const label=!level?title:item?.name||title
     const tip=current.study?slot.description:item?item.t.qualified+' · '+place(p):slot.description
     return `<button class="p-node ${!item&&!current.study?'missing':''} ${selected?'active':''}" ${current.study?'disabled':`data-act="pPick:${i}:${j}"`} title="${esc(tip)}" aria-pressed="${selected}">
-      <span class="p-cap">${icon(item?slot.glyph:'circle-dashed',16)} ${esc(slot.title)}
-        <small>${!item?'?':slot.items.length>1?(j+1)+'/'+slot.items.length:icon('circle-check',13)}</small></span>
+      <span class="p-cap">${icon(item||current.study?slot.glyph:'circle-dashed',16)} ${current.study?'Rola '+(i+1):esc(slot.title)}
+        <small>${current.study?'':!item?'?':slot.items.length>1?(j+1)+'/'+slot.items.length:icon('circle-check',13)}</small></span>
       <strong>${identifier(label)}</strong>${hint?`<span class="p-hint">${identifier(hint)}</span>`:''}
     </button>`
   }
@@ -202,8 +202,8 @@ export function patternView(project,tests,host){
   function detail(){
     const root=$('#p-detail'),i=state.slot,slot=current.slots[i]
     if(current.study){
-      root.innerHTML=`<div class="p-about"><strong>Jak rozpoznać wzorzec</strong></div>
-        <div class="p-overview">${current.slots.map((s,k)=>`<div style="--ink:${colors[k]}"><span>${icon(s.glyph)} ${esc(s.title)}</span><p>${esc(s.description)}</p></div>`).join('')}</div>`
+      root.innerHTML=`<div class="p-about"><strong>${esc(current.example[0])}</strong><span>Przykład poglądowy</span></div>
+        <div class="p-overview">${current.slots.map((s,k)=>`<div style="--ink:${colors[k]}"><span>${icon(s.glyph)} ${esc(s.title)}</span><p>${esc(current.example[k+1])}</p></div>`).join('')}</div>`
       return
     }
     const item=slot.items[state.items[i]],point=item?.sites[state.sites[i]]

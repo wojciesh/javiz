@@ -72,3 +72,5 @@ v1.5 · Graf endpointu usunięty z UI + network.trace. System i zależności zos
 v1.5 · technology.js, lista integracji z nawigacją i etykiety kroków, FlowPlan zna typy zmiennych i Redis. build -Test, Edge demo + 5 usług + 197 diagramów, Consul/Redis/ES → kod OK. Dalej projekcja kroków biznesowych.
 
 v1.5 · businessPath upraszcza sekwencje i decyzje, znaczniki z podglądem i źródłami, niezależne warianty. Scope wywołań wg methodEnd. FlowPlan execute odróżnia Executor. build -Test i Edge flows.mjs wszystkie 52 + 34 endpointy, 290/3489 i 211/11051 kroków. Bez pustych ścieżek, końce HTTP zgodne. Dalej dopracować przykłady schematów i pakiet.
+
+v1.5 · 10 schematów z przykładami, testy izolują JAVIZ_HOME. Także --headless zapisuje historię. EXE build\1.5.0\Javiz\Javiz.exe OK, npm test + browser, patterns, system, flows dla obu próbek OK. Historia w profilu działa w obie strony. Dalej ZIP i skróty.

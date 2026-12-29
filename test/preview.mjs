@@ -1,10 +1,15 @@
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 export async function preview(sample,run){
   const command=process.env.JAVIZ_EXE||'java'
   const args=process.env.JAVIZ_EXE?[]:['-cp','out;.', 'javiz.Main']
-  const child=spawn(command,[...args,'--headless',...(sample?['--project',sample]:[])],{stdio:['ignore','pipe','inherit'],windowsHide:true})
+  const temp=process.env.JAVIZ_HOME?null:await mkdtemp(join(tmpdir(),'javiz-preview-'))
+  const env=temp?{...process.env,JAVIZ_HOME:temp}:process.env
+  const child=spawn(command,[...args,'--headless',...(sample?['--project',sample]:[])],{env,stdio:['ignore','pipe','inherit'],windowsHide:true})
   let browser
   try {
     const [url]=await Promise.race([once(child.stdout,'data'),once(child,'exit').then(()=>{throw Error('Nie udało się uruchomić Javiz')})])
@@ -18,7 +23,11 @@ export async function preview(sample,run){
     await page.locator('.node:visible,.j-start').first().waitFor()
     await page.evaluate(()=>document.fonts.ready)
     await run(page,errors)
-  } finally {await browser?.close();child.kill()}
+  } finally {
+    await browser?.close()
+    child.kill()
+    if(temp)await rm(temp,{recursive:true,force:true})
+  }
 }
 if(process.argv[1].endsWith('preview.mjs')){
   await preview(process.argv[2],async page=>{
