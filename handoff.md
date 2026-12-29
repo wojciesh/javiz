@@ -74,3 +74,5 @@ v1.5 · technology.js, lista integracji z nawigacją i etykiety kroków, FlowPla
 v1.5 · businessPath upraszcza sekwencje i decyzje, znaczniki z podglądem i źródłami, niezależne warianty. Scope wywołań wg methodEnd. FlowPlan execute odróżnia Executor. build -Test i Edge flows.mjs wszystkie 52 + 34 endpointy, 290/3489 i 211/11051 kroków. Bez pustych ścieżek, końce HTTP zgodne. Dalej dopracować przykłady schematów i pakiet.
 
 v1.5 · 10 schematów z przykładami, testy izolują JAVIZ_HOME. Także --headless zapisuje historię. EXE build\1.5.0\Javiz\Javiz.exe OK, npm test + browser, patterns, system, flows dla obu próbek OK. Historia w profilu działa w obie strony. Dalej ZIP i skróty.
+
+v1.5.0 finał · build\1.5.0\Javiz-Windows-x64.zip zweryfikowany (185 wpisów), podglądy obok. Oba skróty → 1.5.0, argumenty zachowane. CHANGES.html 6 sekcji, 2 linki OK. Próbki bez zmian. Zakres statyczny, integracje i ścieżka sukcesu heurystyczne. dev 8eb1229 na origin, main bez zmian.
