@@ -35,6 +35,7 @@ public final class AnalyzerTest {
                         Job(Client client){this.client=client;}
                         @Scheduled(cron="0 15 * * * *")
                         public void work(){client.run(2); Thread.startVirtualThread(() -> client.run());}
+                        void signal(Settings settings){bus.publishEvent(settings); bus.publishEvent(new Settings("ready"));}
                         record Settings(String url) {}
                         static class Inner extends Client { Settings data; }
                     }
@@ -67,6 +68,7 @@ public final class AnalyzerTest {
             assert calls.get(0).target()==1 && calls.get(1).target()==0;
             assert type(index,"a.Port").patterns().stream().anyMatch(f->f.kind().equals("Strategy"));
             Type job=type(index,"b.Job");
+            assert job.methods().get(2).features().stream().filter(f->f.detail().equals("publishEvent(Settings)")).count()==2;
             assert job.role().equals("scheduler") && job.methods().getFirst().boiler();
             var features=job.methods().get(1).features();
             assert features.stream().anyMatch(f->f.kind().equals("schedule")&&f.detail().contains("0 15"));

@@ -280,7 +280,15 @@ final class Analyzer {
                 if (Set.of("Thread","Executors","CompletableFuture","ForkJoinPool").contains(simple(target)) ||
                         Set.of("parallelStream","startVirtualThread","ofVirtual","runAsync","supplyAsync").contains(name))
                     feats.add(new Feature("thread",key + "." + name + "()",at));
-                if (name.equals("publishEvent")) feats.add(new Feature("event","publishEvent()",at));
+                if (name.equals("publishEvent")) {
+                    String event = "";
+                    if (node instanceof MethodInvocationTree invocation && argc == 1) {
+                        ExpressionTree arg = invocation.getArguments().getFirst();
+                        event = arg instanceof NewClassTree value ? value.getIdentifier().toString()
+                                : vars.getOrDefault(arg.toString().replaceFirst("^this\\.",""),"");
+                    }
+                    feats.add(new Feature("event","publishEvent(" + event + ")",at));
+                }
                 if (name.startsWith("schedule") && target.contains("Scheduler")) feats.add(new Feature("schedule",key + "." + name + "()",at));
             }
         }

@@ -1,0 +1,199 @@
+// Schemat opisuje oczekiwane role. Każde przypisanie ma osobną lokalizację w indeksie.
+const shapes={
+  'Strategy':{
+    purpose:'Klient wywołuje wspólny kontrakt. Różne klasy mogą dostarczyć wymienne algorytmy.',
+    roles:[['Kontekst','Korzysta z operacji bez znajomości konkretnego algorytmu.','component'],
+      ['Strategia','Deklaruje wspólne operacje.','brackets'],
+      ['Implementacje','Co najmniej dwa warianty realizują ten sam kontrakt.','git-fork',2]],
+    edges:['korzysta','implementują'],reverse:1
+  },
+  'Porty i adaptery':{
+    purpose:'Logika aplikacji definiuje port, a adapter realizuje go na granicy z infrastrukturą.',
+    roles:[['Serwis','Zleca operację przez port.','layers'],['Port','Definiuje interfejs potrzebny aplikacji.','brackets'],
+      ['Adaptery','Łączą port z konkretną technologią.','plug']],edges:['korzysta','implementuje'],reverse:1
+  },
+  'Architektura warstwowa':{
+    purpose:'Kontroler przyjmuje żądanie, serwis realizuje logikę, a repozytorium obsługuje dane.',
+    roles:[['Kontroler','Przyjmuje żądanie i deleguje operację.','globe'],['Serwis','Realizuje logikę biznesową.','layers'],
+      ['Repozytorium','Udostępnia operacje na danych.','database']],edges:['deleguje','korzysta']
+  },
+  'Warstwa aplikacyjna':{
+    purpose:'Punkt wejścia HTTP przekazuje żądanie do kontrolera, który wywołuje serwis.',
+    roles:[['Endpoint','Wiąże trasę HTTP z metodą.','route'],['Kontroler','Przekazuje żądanie do warstwy aplikacji.','globe'],
+      ['Serwis','Udostępnia operacje aplikacji.','layers']],edges:['obsługuje','wywołuje'],reverse:0
+  },
+  'Observer':{
+    purpose:'Nadawca publikuje zdarzenie. Odbiorca reaguje na jego typ bez bezpośredniej zależności od nadawcy.',
+    roles:[['Nadawca','Publikuje zdarzenie o pasującym typie.','send'],['Zdarzenie','Przenosi informację o zmianie.','radio'],
+      ['Obserwator','Reaguje na zdarzenie Spring.','bell']],edges:['publikuje','odbiera'],reverse:1
+  },
+  'Repository':{
+    purpose:'Kod wywołujący korzysta z kolekcji obiektów domenowych przez repozytorium.',
+    roles:[['Klient','Zleca zapis lub odczyt.','component'],['Repozytorium','Udostępnia operacje na danych.','database'],
+      ['Model danych','Reprezentuje przechowywane obiekty.','box']],edges:['korzysta','obsługuje']
+  },
+  'Builder':{
+    purpose:'Kod wywołujący konfiguruje obiekt krok po kroku. Lombok generuje budowniczego z adnotacji.',
+    roles:[['Klient','Rozpoczyna budowanie obiektu.','component'],['Budowniczy','Gromadzi wartości pól.','blocks'],
+      ['Produkt','Jest wynikiem budowania.','box']],edges:['konfiguruje','tworzy']
+  },
+  'Metoda wytwórcza':{
+    purpose:'Twórca udostępnia metodę, która dostarcza obiekt określonego typu.',
+    roles:[['Twórca','Zawiera metodę wytwórczą.','component'],['Metoda','Tworzy lub dostarcza obiekt.','square-function'],
+      ['Produkt','Określa typ wyniku.','box']],edges:['deklaruje','zwraca']
+  },
+  'Adapter':{
+    purpose:'Adapter udostępnia oczekiwany interfejs i przekłada operacje na API zależności.',
+    roles:[['Kontrakt','Interfejs oczekiwany przez klienta.','brackets'],['Adapter','Tłumaczy wywołanie.','plug'],
+      ['Zależność','Udostępnia adaptowaną operację.','component']],edges:['implementuje','wywołuje'],reverse:0
+  },
+  'Facade':{
+    purpose:'Klient korzysta z jednego punktu wejścia do wielu elementów podsystemu.',
+    roles:[['Klient','Korzysta z uproszczonego API.','component'],['Fasada','Ukrywa szczegóły współpracy obiektów.','layers'],
+      ['Podsystem','Zawiera współpracujące komponenty.','boxes',2]],edges:['korzysta','deleguje']
+  }
+}
+const unique=items=>[...new Set(items)]
+const firstType=s=>(s||'').split(/[<\s[]/)[0].split('.').at(-1)
+const usage=l=>['call','field','inject'].includes(l.kind)&&l.from!==l.to
+const site=(t,line=t.line,mi=-1,why='Deklaracja typu',name=t.name,note='')=>({t,line,mi,why,name,note})
+const member=(t,m,why)=>site(t,m.line,t.methods.indexOf(m),why)
+const matchMethod=(t,f)=>t.methods.find(m=>m.line===f.line&&f.detail.startsWith(m.name+'('))
+const inbound=(links,types)=>links.map(l=>site(types[l.from],l.line,l.method,
+  l.kind==='call'?'Wywołanie '+l.label+'()':l.kind==='implements'?'Implementacja kontraktu':
+  l.kind==='field'?'Pole '+l.label:'Wstrzyknięcie w konstruktorze'))
+const outbound=(links,types)=>links.map(l=>{
+  const t=types[l.to],m=t.methods[l.target]
+  return m?member(t,m,'Wywoływana metoda'):site(t)
+})
+function group(points){
+  const found=new Map()
+  for(const p of points){
+    const key=p.t.id+'|'+p.name
+    if(!found.has(key))found.set(key,{t:p.t,name:p.name,note:p.note,sites:[]})
+    const dest=found.get(key)
+    if(!dest.sites.some(q=>q.line===p.line&&q.mi===p.mi&&q.why===p.why))dest.sites.push(p)
+  }
+  for(const item of found.values())item.sites.sort((a,b)=>(a.mi<0)-(b.mi<0)||a.line-b.line)
+  return [...found.values()]
+}
+
+export function patternIndex(project,tests=false){
+  const {types,files}=project
+  const ok=t=>tests||!files[t.file].test
+  const incoming=types.map(()=>[]),outgoing=types.map(()=>[])
+  for(const l of project.links)if(ok(types[l.from])&&ok(types[l.to])){
+    incoming[l.to].push(l)
+    outgoing[l.from].push(l)
+  }
+  const enabled=types.filter(ok)
+  const names=new Map(),published=new Map()
+  for(const t of enabled){
+    if(!names.has(t.name))names.set(t.name,[])
+    names.get(t.name).push(t)
+    for(const [mi,m] of t.methods.entries())for(const feat of m.features){
+      const name=feat.kind==='event'&&feat.detail.match(/^publishEvent\((.+)\)$/)?.[1]
+      if(!name)continue
+      const key=firstType(name)
+      if(!published.has(key))published.set(key,[])
+      published.get(key).push(site(t,feat.line,mi,'Publikacja zdarzenia'))
+    }
+  }
+  function resolve(t,name,mi){
+    if(!name)return
+    const links=outgoing[t.id].filter(l=>l.method===mi&&types[l.to].name===name)
+    const refs=unique(links.map(l=>types[l.to]))
+    if(refs.length===1)return refs[0]
+    const all=names.get(name)||[]
+    if(all.length===1)return all[0]
+  }
+  function bind(t,f){
+    const inc=incoming[t.id],out=outgoing[t.id],m=matchMethod(t,f)
+    const callers=inc.filter(usage)
+    const deps=out.filter(l=>usage(l)&&!['dto','record','entity','enum'].includes(types[l.to].role))
+    const methods=t.methods.filter(m=>m.returns&&!m.boiler&&m.access!=='private')
+    const entry=methods.map(m=>member(t,m,'Operacja kontraktu'))
+    const own=entry.length?entry:[site(t)]
+    switch(f.kind){
+      case 'Strategy':case 'Porty i adaptery':{
+        const ports=f.kind!=='Strategy'
+        const clients=callers.filter(l=>!ports||types[l.from].role==='service')
+        const variants=inc.filter(l=>l.kind==='implements'&&(!ports||/Adapter$/.test(types[l.from].name)||
+          /(?:^|\.)(adapters?|infra|infrastructure)(?:\.|$)/.test(types[l.from].pkg)))
+        const implementations=variants.flatMap(l=>{
+          const impl=types[l.from]
+          const overrides=impl.methods.filter(m=>!m.boiler&&methods.some(ref=>m.name===ref.name))
+          return [...overrides.map(m=>member(impl,m,'Metoda implementacji')),...inbound([l],types)]
+        })
+        return [inbound(clients,types),own,implementations]
+      }
+      case 'Architektura warstwowa':{
+        const controllers=callers.filter(l=>types[l.from].role==='controller')
+        const repos=deps.filter(l=>types[l.to].role==='repository')
+        const ops=unique([...controllers.map(l=>l.target),...repos.map(l=>l.method)]).filter(i=>i>=0)
+        return [inbound(controllers,types),ops.length?ops.map(i=>member(t,t.methods[i],'Operacja serwisu')):own,outbound(repos,types)]
+      }
+      case 'Warstwa aplikacyjna':{
+        const calls=out.filter(l=>l.kind==='call'&&types[l.to].role==='service')
+        const routes=[]
+        for(const [mi,m] of t.methods.entries())for(const a of m.features)
+          if(a.kind==='http'&&calls.some(l=>l.method===mi))routes.push(site(t,a.line,mi,'Mapowanie HTTP',a.detail))
+        return [routes,inbound(calls,types),outbound(calls,types)]
+      }
+      case 'Repository':{
+        const refs=out.filter(l=>l.kind==='signature'&&types[l.to].role==='entity')
+        return [inbound(callers,types),own,refs.map(l=>site(types[l.to]))]
+      }
+      case 'Builder':{
+        const ann=t.annotations.find(a=>a.endsWith('Builder'))
+        return [inbound(callers.filter(l=>l.kind==='call'&&['builder','toBuilder'].includes(l.label)),types),
+          [site(t,t.line,-1,'Adnotacja generatora','@'+ann,'Kod generowany przez Lombok')],[site(t)]]
+      }
+      case 'Adapter':
+        return [outbound(out.filter(l=>l.kind==='implements'),types),own,outbound(deps,types)]
+      case 'Facade':
+        return [inbound(callers,types),own,outbound(deps,types)]
+      case 'Metoda wytwórcza':{
+        if(!m)return [[site(t)],[],[]]
+        const mi=t.methods.indexOf(m)
+        const product=resolve(t,firstType(m.returns),mi)
+        return [[site(t)],[site(t,m.line,mi,'Deklaracja metody',m.name+'()')],
+          product?[site(product)]:m.returns?[site(t,m.line,mi,'Zadeklarowany wynik',m.returns,'Typ z sygnatury')]:[]]
+      }
+      case 'Observer':{
+        if(!m)return [[],[],[site(t)]]
+        const mi=t.methods.indexOf(m),ann=m.features.find(a=>a.kind==='event')?.detail
+        const name=firstType(m.params||ann?.match(/([\w.]+)\.class/)?.[1])
+        const event=resolve(t,name,mi)
+        const senders=(published.get(name)||[]).filter(p=>event&&resolve(p.t,name,p.mi)===event)
+        return [senders,event?[site(event)]:name?[site(t,m.line,mi,'Typ nasłuchiwanego zdarzenia',name,'Typ z deklaracji')]:[],
+          [member(t,m,'Obsługa zdarzenia')]]
+      }
+    }
+  }
+
+  const entries=[]
+  let id=0
+  for(const t of types){
+    const used=new Set()
+    for(const f of t.patterns){
+      const key=id++
+      const schema=shapes[f.kind]
+      if(!schema||!ok(t)||f.kind==='Porty i adaptery'&&used.has(f.kind))continue
+      used.add(f.kind)
+      const points=bind(t,f)
+      const slots=schema.roles.map(([title,description,glyph,min=1],i)=>{
+        const items=group(points[i])
+        return {title,description,glyph,min,items,filled:items.length>=min}
+      })
+      const m=matchMethod(t,f)
+      const name=t.name+(m?'.'+m.name+'()':'')
+      const filled=slots.filter(s=>s.filled).length
+      const priority=f.kind==='Strategy'&&t.name.endsWith('Strategy')?1:0
+      entries.push({id:key,t,f,name,kind:f.kind,slots,filled,priority,...schema})
+    }
+  }
+  const order=Object.keys(shapes)
+  return entries.sort((a,b)=>b.filled-a.filled||order.indexOf(a.kind)-order.indexOf(b.kind)||
+    b.priority-a.priority||a.name.localeCompare(b.name))
+}

@@ -54,3 +54,5 @@ v1.3.0 finał · build.ps1 -Test -Package, Edge browser.mjs i system.mjs z JAVIZ
 2026-12-29 · v1.4 dev od df6f5f6. Cel — oryginalna pisownia nazw, kształty bloków, widok wzorców od ról do źródeł. Testy order-service, cn-mediaconnector i daletAssetIndexer. Osobne commity.
 
 v1.4 · Pisownia identyfikatorów, ośmiokąt warunków, kształty kart. Edge demo + 5 usług OK, test innerText i clip-path. daletAssetIndexer — 2284 pliki, 2385 typów, 45356 relacji, 0 błędów składni. Dalej model ról wzorców.
+
+v1.4 · web/patterns.js — patternIndex(project, tests), 9 wzorców, 3 role na schemat, źródła przypisań. Analyzer rozpoznaje typ publishEvent. Testy build.ps1 -Test, node test/pattern-model.mjs OK. Indeksy bez testów 5 / 111 / 86 sugestii. Dalej diagram i zoom.
