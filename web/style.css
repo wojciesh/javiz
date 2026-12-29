@@ -94,7 +94,7 @@ nav .divider{margin:0 6px}
 .nodehead:hover:enabled{background:color-mix(in srgb,var(--c) 16%,#181e28)}
 .bigicon{height:36px;width:36px;border-radius:9px;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);display:inline-flex;align-items:center;justify-content:center}
 .nodetitle{display:flex;flex-direction:column;gap:3px;min-width:0}
-.kicker{font-size:9.5px;color:var(--c);font-weight:700;letter-spacing:1.12px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.kicker{font-size:11px;color:var(--c);font-weight:650;letter-spacing:.2px;display:flex;align-items:center;gap:7px}
 .nodetitle strong{font-size:15px;line-height:1.25;font-weight:650;letter-spacing:-.38px;overflow:hidden;text-overflow:ellipsis}
 .more{position:absolute;top:18px;right:5px;color:#acb5c3;padding:6px}
 .rows{padding:6px 0}
@@ -426,26 +426,33 @@ dialog::backdrop{background:#05080ec2}
 .j-connector{height:29px;position:absolute;left:calc(50% + 24px);top:100%;color:#697e98;display:flex;align-items:flex-end;justify-content:center;transform:translateX(-50%)}
 .j-connector:before{content:'';position:absolute;top:0;width:1.5px;height:calc(100% - 7px);background:currentColor}
 .j-connector svg{position:relative;top:2px;stroke-width:2.5}
-.j-start article,.j-finish article{background:#152c2c;border-color:#2b7466;border-radius:16px;box-shadow:none}
-.j-start .j-action,.j-finish .j-action{padding-block:16px;border-radius:16px}
+.j-start article,.j-finish article{background:#152c2c;border-color:#2b7466;border-radius:28px;box-shadow:none;overflow:hidden}
+.j-start .j-action,.j-finish .j-action{padding-block:16px;border-radius:26px}
 .j-start .j-main,.j-finish .j-main{font-size:16px}
 .j-start code,.j-finish code{color:#afd9cc}
-.j-remote article,.j-message article,.j-reply article{background:#292520;border-color:#755635}
-.j-reply article{border-style:dashed}
+.j-remote article,.j-message article,.j-reply article{background:#292520;border-color:#755635;overflow:hidden}
+.j-remote article{border-radius:7px 25px 25px 7px}
+.j-reply article{border-style:dashed;border-radius:25px 7px 7px 25px;box-shadow:inset -3px 0 #c18a4d}
+.j-message article,.j-async article{border-radius:6px 21px 6px 21px;overflow:hidden}
+.j-rules article{border-radius:5px;border-block-width:2px}
 .j-remote .j-connector,.j-message .j-connector{color:#d39c5b}
 .j-step.j-muted article{background:#171c24;box-shadow:none}
 .j-diagram .j-connector{color:#459e90}
 .j-fork{flex:1;min-width:0;--path:#65e4c8;--path-edge:#358779;--alt:#c2b1ea;container-type:inline-size}
 .j-fork.custom{--path:#ffcb83;--path-edge:#a57a48}
 .j-decision>.j-number{align-self:flex-start;margin-top:16px;color:#cfbeff;border-color:#554675}
-.j-test{display:flex;width:100%;padding:11px 15px 11px 19px;gap:17px;text-align:left;white-space:normal;
-  background:#211e30;border:1px solid #554675;border-radius:11px;color:#c3abff}
-.j-test:hover:enabled,.spotlight>.j-fork>.j-test{background:#292439;border-color:#bca2ff}
+.j-test{--cut:13px;--shape:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% var(--cut),100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,var(--cut) 100%,0 calc(100% - var(--cut)),0 var(--cut));
+  display:flex;width:100%;padding:12px 17px 12px 20px;gap:17px;text-align:left;white-space:normal;
+  position:relative;isolation:isolate;clip-path:var(--shape);border-radius:0;background:#7966a1;color:#c3abff}
+.j-test::before{content:'';position:absolute;inset:1px;z-index:-1;--cut:12.4px;clip-path:var(--shape);background:#211e30}
+.j-test:is(:hover:enabled,:focus-visible),.spotlight>.j-fork>.j-test{background:#bca2ff;color:#d6c6ff}
+.j-test:is(:hover:enabled,:focus-visible)::before,.spotlight>.j-fork>.j-test::before{background:#292439}
 .j-diamond{display:grid;place-items:center;transform:rotate(45deg);background:#393051;border:1px solid #736199;
   width:29px;height:29px;flex:none;border-radius:6px;color:#d0bbff}
 .j-diamond svg{transform:rotate(-45deg)}
 .j-predicate{flex:1;min-width:0;overflow-wrap:anywhere;display:grid;gap:4px}
-.j-predicate small{font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.7px}
+.j-predicate small{font-size:11px;font-weight:620;letter-spacing:.3px}
+.j-predicate .j-owner{font:600 12px/1.35 var(--mono);letter-spacing:0;color:#d4cbf0}
 .j-predicate code{font:13px/1.45 var(--mono);color:#f1edfc}
 .j-at{display:flex;align-items:center;gap:5px;font:11px var(--mono);color:#aeabc4}
 .j-split{--lane:39%;display:grid;grid-template-columns:var(--lane) minmax(0,1fr);gap:16px;position:relative;padding:15px 0 12px}

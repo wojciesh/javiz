@@ -136,7 +136,7 @@ export function journeyView(project,network,dialog){
     return `<section class="j-fork ${active?'':'custom'}">
       <button class="j-test" data-act="${source(t,s.line)}" title="${esc(signature(t,t.methods[s.mi]))} · L${s.line}">
         <span class="j-diamond">${icon('git-fork',17)}</span>
-        <span class="j-predicate"><small>${s.label} · ${esc(t.name)}</small><code>${esc(code)}</code></span>
+        <span class="j-predicate"><small>${s.label} · <span class="j-owner">${esc(t.name)}</span></small><code>${esc(code)}</code></span>
         <span class="j-at">${icon('code-xml',14)} L${s.line}</span></button>
       <div class="j-split">
         <div class="j-lane">

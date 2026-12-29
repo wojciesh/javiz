@@ -50,3 +50,7 @@ dev · AST zachowuje guard, catch, switch, throw i zwroty, instrukcje bez wywoł
 dev · UI z rozgałęzieniami, zagnieżdżone podglądy, wybór w Wariantach. Edge dev 52/52 diagramy + grafy OK. Demo z walidacją i darmowym zamówieniem. Ostatnie poprawki switch, orElseThrow, zwijanie. Dalej testy pakietu, CHANGES, commit i push.
 
 v1.3.0 finał · build.ps1 -Test -Package, Edge browser.mjs i system.mjs z JAVIZ_EXE OK. Demo + 5 usług + cn-mediaconnector 52/52. Okno Windows Edge na wierzchu, PMv2, 125%, anulowanie OK. CHANGES.html 5 sekcji, 2 odsyłacze OK. Lokalny skrót → build\1.3.0\Javiz\Javiz.exe. ZIP i Branches.png w build\1.3.0 poza Git. Git projektu wejściowego czysty. Gałęzie statyczne, brak symulacji danych. Baza main b80adf9, zmiany na dev.
+
+2026-12-29 · v1.4 dev od df6f5f6. Cel — oryginalna pisownia nazw, kształty bloków, widok wzorców od ról do źródeł. Testy order-service, cn-mediaconnector i daletAssetIndexer. Osobne commity.
+
+v1.4 · Pisownia identyfikatorów, ośmiokąt warunków, kształty kart. Edge demo + 5 usług OK, test innerText i clip-path. daletAssetIndexer — 2284 pliki, 2385 typów, 45356 relacji, 0 błędów składni. Dalej model ról wzorców.

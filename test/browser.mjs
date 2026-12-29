@@ -12,6 +12,8 @@ await preview(null,async (p,errors)=>{
   assert.match(await p.locator('.j-finish').textContent(),/HTTP 200 OK.*Order/s)
   assert.equal(await p.locator('.j-async').count(),1)
   assert.equal(await p.locator('.j-decision').count(),2)
+  assert.equal(await p.locator('.j-owner').first().innerText(),'OrderService')
+  assert.match(await p.locator('.j-test').first().evaluate(n=>getComputedStyle(n).clipPath),/^polygon/)
   await p.locator('.j-alt').first().click()
   assert.match(await p.locator('.j-detour:visible').textContent(),/IllegalArgumentException/)
   await p.locator('.j-alt').first().click()
