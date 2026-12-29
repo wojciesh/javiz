@@ -67,6 +67,14 @@
   <section>
     <h2>Wydania</h2>
     <article>
+      <h3>2026-12-30 — <span class="changed">Logika biznesowa od żądania do odpowiedzi</span></h3>
+      <ul>
+        <li>Widok domyślny zachowuje kolejność operacji i przejścia między usługami. Pomija techniczne rozgałęzienia i obsługę błędów. W warunkach wielowariantowych ukrywa wyjścia błędne. Nadal można rozwijać inne warianty biznesowe.</li>
+        <li>Zagnieżdżone operacje Consula i Elasticsearch są grupowane. Ikony przy kroku sygnalizują m.in. pamięć podręczną, walidację, pracę w tle lub obsługę błędów. Najedź na ikonę, aby poznać szczegóły. Kliknij, aby przejść do listy miejsc w kodzie.</li>
+        <li><strong>Szczegóły</strong> pokazują techniczne operacje i gałęzie. Każdy tryb pamięta własny wybór wariantów. Klasyfikacja opiera się na strukturze instrukcji, nazwach metod i typów oraz głębokości wywołań. W razie wątpliwości sprawdź oba tryby.</li>
+      </ul>
+    </article>
+    <article>
       <h3>2026-12-30 — <span class="changed">Technologie w kodzie i na diagramie</span></h3>
       <ul>
         <li>Pod przeglądem wzorców można rozwinąć listę klas związanych m.in. z Consulem, Elasticsearch, Redisem, Spring HTTP i JWT. Każdy wpis otwiera miejsce w kodzie. Podstawą dopasowania są nazwy typów, pola oraz adnotacje.</li>
@@ -177,9 +185,9 @@
   <section>
     <h2>Jak czytać diagram przepływu</h2>
     <ol>
-      <li>W przykładzie <code>order-service</code> wybierz <code>POST /api/orders</code>. Pierwszy warunek sprawdza poprawność kwoty. Zielona odpowiedź <strong>Nie</strong> prowadzi do zapisu zamówienia.</li>
+      <li>W przykładzie <code>order-service</code> wybierz <code>POST /api/orders</code>. W logice biznesowej zobaczysz zapis oraz decyzję o płatności. Przełącz na <strong>Szczegóły</strong>. Pierwszy warunek sprawdza poprawność kwoty. Zielona odpowiedź <strong>Nie</strong> prowadzi do zapisu zamówienia.</li>
       <li>Kliknij przerywaną gałąź <strong>Tak</strong>, aby zobaczyć wyjątek przy nieprawidłowej kwocie. Ponowne kliknięcie zwija tę gałąź. Możesz otworzyć kilka gałęzi jednocześnie, także wewnątrz innych. Przycisk <strong>Zwiń gałęzie</strong> nad diagramem zamknie je wszystkie.</li>
-      <li>W projekcie <code>cn-mediaconnector</code> wybierz <code>GET /api/v1/locators/layers</code>. Pod warunkiem <code>nonNull(cached)</code> rozwiń <strong>Tak</strong>, aby porównać zwrot z pamięci podręcznej z wywołaniem <code>config-service</code>.</li>
+      <li>W projekcie <code>cn-mediaconnector</code> wybierz <code>GET /api/v1/locators/layers</code>. W <strong>Szczegółach</strong> pod warunkiem <code>nonNull(cached)</code> rozwiń <strong>Tak</strong>, aby porównać zwrot z pamięci podręcznej z wywołaniem <code>config-service</code>.</li>
       <li>Aby przeliczyć główną ścieżkę, zmień warunek w panelu <strong>Warianty</strong>. Własny wybór jest oznaczony na złoto. Przycisk <strong>Przywróć domyślne</strong> cofa wybory dla bieżącego endpointu. Kliknięcie statusu HTTP u góry przewija diagram do odpowiedzi.</li>
     </ol>
     <div class="note">Diagram przedstawia przewidywany przebieg. Aplikacja pokazuje jedną iterację pętli. Wybiera prawdopodobne gałęzie i pozwala obejrzeć obsługę wyjątków osobno. Nie wylicza wartości zmiennych ani spójności wszystkich wyborów. Włącz <strong>Szczegóły</strong>, aby zobaczyć również warunki techniczne. Kolejność operacji reaktywnych lub równoległych może zależeć od wykonania programu.</div>

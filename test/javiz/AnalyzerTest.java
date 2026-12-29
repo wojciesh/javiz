@@ -36,6 +36,12 @@ public final class AnalyzerTest {
                         @Scheduled(cron="0 15 * * * *")
                         public void work(){client.run(2); Thread.startVirtualThread(() -> client.run());}
                         void signal(Settings settings){bus.publishEvent(settings); bus.publishEvent(new Settings("ready"));}
+                        void integrate(StringRedisTemplate redis, ElasticsearchClient elastic, Executor pool, IndexOperations index) {
+                            redis.opsForValue().get("key");
+                            elastic.search(request);
+                            index.execute(() -> elastic.index(doc));
+                            pool.execute(() -> elastic.delete(doc));
+                        }
                         record Settings(String url) {}
                         static class Inner extends Client { Settings data; }
                     }
@@ -69,6 +75,11 @@ public final class AnalyzerTest {
             assert type(index,"a.Port").patterns().stream().anyMatch(f->f.kind().equals("Strategy"));
             Type job=type(index,"b.Job");
             assert job.methods().get(2).features().stream().filter(f->f.detail().equals("publishEvent(Settings)")).count()==2;
+            var ops=index.program().methods().stream().filter(p->p.type()==job.id()&&p.method()==3).findFirst().orElseThrow().body();
+            assert ops.stream().anyMatch(o->o.text().equals("StringRedisTemplate.get")&&o.kind().equals("external"));
+            assert ops.stream().anyMatch(o->o.text().equals("ElasticsearchClient.search")&&o.kind().equals("external"));
+            assert ops.stream().filter(o->o.kind().equals("async")).count()==1;
+            assert ops.stream().filter(o->o.kind().equals("callback")).count()==1;
             assert job.role().equals("scheduler") && job.methods().getFirst().boiler();
             var features=job.methods().get(1).features();
             assert features.stream().anyMatch(f->f.kind().equals("schedule")&&f.detail().contains("0 15"));

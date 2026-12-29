@@ -604,6 +604,7 @@ function help(){
     <p>Wybierz <b>Otwórz projekt</b> i wskaż katalog z kodem Java. Indeks jest lokalny. Po zmianach w plikach użyj przycisku odświeżania przy pakietach.</p>
     <h4>Przepływ od żądania do odpowiedzi</h4>
     <p>Wybierz endpoint po lewej. Czytaj diagram z góry na dół. Numery wskazują kolejność wejścia do metod. Kliknięcie kroku otwiera kod, a przycisk ze statusem HTTP przenosi do odpowiedzi.</p>
+    <p><b>Logika biznesowa</b> pokazuje najważniejsze operacje. Najedź na ikonkę po prawej stronie kroku, aby sprawdzić m.in. walidację, błędy i pamięć podręczną. Kliknięcie otwiera listę miejsc w kodzie. <b>Szczegóły</b> zachowują pełną kolejność i osobne ustawienia wariantów.</p>
     <p>Zielona linia prowadzi przez przewidywaną ścieżkę sukcesu. Pod warunkiem kliknij przerywaną gałąź, aby rozwinąć alternatywę w tym samym miejscu. Kliknij ponownie, żeby ją zwinąć. Możesz otworzyć kilka gałęzi jednocześnie, również zagnieżdżonych. Kliknięcie warunku przenosi do kodu.</p>
     <p>W panelu <b>Warianty</b> możesz zmienić założenia głównego przebiegu. Własny wybór jest oznaczony na złoto. <b>Szczegóły</b> odsłaniają warunki techniczne i operacje pomocnicze. Diagram pokazuje jedną iterację pętli. Prace asynchroniczne są zaznaczone w miejscu ich zlecenia.</p>
     <p>Przebieg jest oszacowaniem na podstawie kodu. Rzeczywista kolejność może zależeć od danych, konfiguracji i wykonania zadań równoległych.</p>

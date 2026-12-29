@@ -6,6 +6,25 @@
   --mono:Consolas,'Cascadia Code',monospace;
   font:13px Inter,'Segoe UI',sans-serif;color:var(--text);background:var(--bg);color-scheme:dark
 }
+.j-flags{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;max-width:145px;margin:6px 5px}
+.j-flags:has(:nth-child(5)){max-width:84px;align-content:center}
+.j-flag{border-radius:8px;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);width:25px;height:26px;padding:0}
+.j-flag:hover,.j-flag:focus-visible{color:var(--ink);background:color-mix(in srgb,var(--ink) 22%,transparent);outline:1px solid var(--ink)}
+.j-tooltip{position:fixed;z-index:30;width:min(346px,94vw);pointer-events:none;border:1px solid #495568;
+  background:#1b222d;border-radius:12px;padding:14px;box-shadow:0 12px 40px #0008;line-height:1.45;overflow-wrap:anywhere}
+.j-tooltip div{margin:8px 0}
+.j-tooltip p{font-size:12px;color:#c4cfe0;margin:6px 0}
+.j-tooltip small,.j-evidence small{color:#9eafc7;font-size:11px}
+.j-tooltip code,.j-evidence code{display:block;font:12px/1.45 var(--mono);white-space:normal;overflow-wrap:anywhere}
+.j-tooltip code{max-height:3em;overflow:hidden}
+.j-tooltip>span{display:block;color:var(--teal);font-size:11px;margin-top:12px}
+.j-evidence{display:block;text-align:left;width:100%;padding:12px;white-space:normal;border-top:1px solid var(--border)}
+.j-evidence code{margin-top:5px;font-size:13px}
+.j-simple .j-step:not(.j-start,.j-finish) .j-action{padding-block:11px}
+.j-simple .j-caller{display:none}
+.j-simple .j-step:not(.j-start,.j-finish) .j-action code{font-size:11.5px}
+@media(max-width:1300px){.j-flags,.j-flags:has(:nth-child(5)){max-width:56px}}
+@media(max-width:650px){.j-flags,.j-flags:has(:nth-child(5)){max-width:26px}.j-simple .j-code{display:none}}
 *{box-sizing:border-box;scrollbar-color:#3a424e transparent;scrollbar-width:thin}
 html,body{margin:0;height:100%;overflow:hidden}
 body{display:grid;grid-template-rows:62px minmax(0,1fr) 30px}

@@ -1,4 +1,5 @@
 import {$,esc,icon,btn,role} from './ui.js'
+import {businessPath,notes} from './business.js'
 import {integration} from './technology.js'
 import {scenarios} from './scenario.js'
 
@@ -32,7 +33,7 @@ export function journeyView(project,network,dialog){
   const forks=[]
   let index,endpoint,model,prefs,shown,reader,rail
   const stateFor=id=>{
-    if(!states.has(id))states.set(id,{picks:new Map(),all:false,tab:'outline',mobile:false})
+    if(!states.has(id))states.set(id,{picks:new Map(),otherPicks:new Map(),all:false,tab:'outline',mobile:false})
     return states.get(id)
   }
   function describe(row,position){
@@ -110,6 +111,13 @@ export function journeyView(project,network,dialog){
       result.tech=tech
       tint=tech.color;glyph=tech.glyph
     }
+    if(row.caption){
+      label='Integracja'
+      const prose=strip(row.summary)
+      result.headline=prose&&prose.length<106?prose:row.caption
+      result.sub=row.kind==='external'?row.title:normal
+      result.tip=row.caption+' · '+result.sub+' · L'+row.line
+    }
     return {...result,label,glyph,tint,serviceName:engine.name(row.id),accent:color(row.service)}
   }
   function hint(arm){
@@ -129,7 +137,7 @@ export function journeyView(project,network,dialog){
     const caption=nested?'Dalej':active?'Ścieżka sukcesu':'Wybrany wariant'
     const main=`<span>${icon('arrow-down',15)} ${esc(s.sub)}</span><small>· ${caption}</small>`
     const links=op.arms.map((arm,k)=>{
-      if(k===choice.selected)return ''
+      if(k===choice.selected||s.allowed&&!s.allowed.includes(k))return ''
       const id='alt-'+ref+'-'+k
       const happy=k===choice.preferred&&!nested
       const info=happy?'Ścieżka sukcesu':op.kind==='catch'?'':hint(arm)
@@ -175,7 +183,7 @@ export function journeyView(project,network,dialog){
     }else if(!alt.steps.length) {
       text='Dalszy przebieg bez dodatkowych wywołań'
     }
-    const visible=alt.steps.filter(step=>prefs.all||step.business||step.depth<=row.depth+1)
+    const visible=prefs.all?alt.steps:businessPath(types,alt.steps,null,alt.offset)
     const body=visible.map(step=>altStep(step,alt.picks)).join('')
     const pos=end?.line||row.line
     return body+`<button class="j-alt-step j-alt-end ${end?.failed||Number(end?.status)>=400?'error':''}" data-act="${source(t,pos)}" title="Zobacz kod · L${pos}">
@@ -196,6 +204,47 @@ export function journeyView(project,network,dialog){
     }
     updateOutline()
   }
+  function annotations(s,i){
+    if(!s.notes?.size)return ''
+    return `<div class="j-flags">${[...s.notes].sort(([a],[b])=>a-b).map(([k,items])=>{
+      const [label,glyph,color]=notes[k]
+      return `<button class="j-flag" style="--ink:${color}" data-act="sysHints:${i}:${k}"
+        aria-label="${esc(label)} · ${items.size}. Pokaż miejsca w kodzie">${icon(glyph,15)}</button>`
+    }).join('')}</div>`
+  }
+  function annotationContent(i,k,full){
+    const items=[...shown[i].notes.get(k).values()]
+    const lines=items.slice(0,full?items.length:2).map(item=>{
+      const t=types[item.id]
+      const text=`<small>${esc(t.name)} · L${item.line}</small><code>${esc(item.text)}</code>`
+      return full?`<button class="j-evidence" data-act="${source(t,item.line)}">${text}</button>`:`<div>${text}</div>`
+    }).join('')
+    const description=`<p>${esc(notes[k][3])}</p>`
+    return full?description+lines:`<strong>${esc(notes[k][0])} · ${items.length}</strong>${description}${lines}<span>Kliknij, aby zobaczyć ${items.length>2?'wszystkie miejsca w kodzie':'źródła'}</span>`
+  }
+  function bindHints(){
+    const pop=$('.j-tooltip')
+    const hide=()=>{pop.hidden=true}
+    const enter=e=>{
+      const button=e.target.closest('.j-flag')
+      if(!button||button.contains(e.relatedTarget))return
+      const [,i,k]=button.dataset.act.split(':').map(Number)
+      pop.innerHTML=annotationContent(i,k,false)
+      pop.hidden=false
+      const b=button.getBoundingClientRect()
+      pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,b.right-pop.offsetWidth))+'px'
+      const top=b.bottom+8
+      pop.style.top=(top+pop.offsetHeight<=innerHeight-8?top:Math.max(8,b.top-pop.offsetHeight-8))+'px'
+    }
+    reader.addEventListener('focusin',enter)
+    reader.onpointerover=enter
+    reader.onpointerout=e=>{
+      const button=e.target.closest('.j-flag')
+      if(button&&!button.contains(e.relatedTarget))hide()
+    }
+    reader.addEventListener('focusout',reader.onpointerout)
+    reader.onscroll=()=>{hide();updateOutline()}
+  }
   function card(s,i){
     const special=s.kind==='start'||s.kind==='finish'
     const hint=s.loop?'<span class="j-note" title="'+esc(s.loop)+'">'+icon('refresh-cw',12)+'1 iteracja</span>':s.note?'<span class="j-note">'+esc(s.note)+'</span>':''
@@ -214,7 +263,7 @@ export function journeyView(project,network,dialog){
       <article><button class="j-action" data-act="${s.act}" title="${esc(s.tip)}">
         <span class="j-icon">${icon(s.glyph,19)}</span>
         <span class="j-text"><span class="j-labels">${stepHeader}</span>${title}${input}</span></button>
-        <div class="j-code">
+        ${annotations(s,i)}<div class="j-code">
           ${s.caller!=null?btn(source(types[s.caller],s.callLine),'arrow-up-left','Miejsce wywołania · '+types[s.caller].name+' · L'+s.callLine,'j-caller'):''}
           ${btn(source(types[s.id],s.line),'code-xml','Zobacz źródło · L'+s.line,'j-line','L'+s.line)}
         </div></article>
@@ -241,7 +290,7 @@ export function journeyView(project,network,dialog){
       const summary=shown.map((r,i)=>{
         const title=r.kind==='decision'?r.sub+' · '+r.headline:['start','finish','remote','reply','message','async','cycle','rules','statement'].includes(r.kind)?
           (r.kind==='start'?'Żądanie HTTP':r.kind==='finish'?r.headline:r.kind==='remote'?'HTTP → '+r.headline:r.kind==='reply'?'Powrót do '+r.target:r.headline)
-          :r.kind==='external'?r.title:types[r.id].methods[r.mi].name+'()'
+          :!prefs.all?r.headline:r.kind==='external'?r.title:types[r.id].methods[r.mi].name+'()'
         return `<button class="j-short" data-act="sysStep:${i}" style="--j:${r.tint}" title="${esc(r.headline+' · '+r.sub)}">
           <span>${icon(r.glyph,14)}</span><span class="truncate">${esc(title)}</span></button>`
       }).join('')
@@ -255,7 +304,7 @@ export function journeyView(project,network,dialog){
           return `<div class="j-option ${c.selected!==c.preferred?'different':''}" id="option-${i}">
             <button data-act="${source(type,c.line)}" title="Zobacz warunek w kodzie"><span class="truncate">${esc(type.name)}</span> · L${c.line}</button>
             <label for="choice-${i}">${esc(c.title)}</label>
-            <select id="choice-${i}" data-choice="${i}" title="${esc(c.options[c.selected])}">${c.options.map((s,k)=>`<option value="${k}" ${k===c.selected?'selected':''}>${esc(s)}${k===c.preferred?' · domyślnie':''}</option>`).join('')}</select>
+            <select id="choice-${i}" data-choice="${i}" title="${esc(c.options[c.selected])}">${c.options.map((s,k)=>c.allowed&&!c.allowed.includes(k)?'':`<option value="${k}" ${k===c.selected?'selected':''}>${esc(s)}${k===c.preferred?' · domyślnie':''}</option>`).join('')}</select>
           </div>`
         }).join('')}</div>`
     }
@@ -300,9 +349,16 @@ export function journeyView(project,network,dialog){
     index=id;endpoint=network.endpoints[id];prefs=stateFor(id)
     model=engine.run(endpoint,prefs.picks)
     const {root,plan,result}=model
+    const start={kind:'start',id:root.id,mi:endpoint.method,line:plan.line||model.m.line,service:engine.service(root.id),business:true}
+    const steps=prefs.all?model.steps:businessPath(types,model.steps,start)
+    if(!prefs.all){
+      model.choices=steps.filter(s=>s.kind==='decision').map(s=>{
+        s.choice.allowed=s.allowed
+        return s.choice
+      })
+    }
     const selected=model.choices.filter(c=>c.selected!==c.preferred).length
-    shown=[{kind:'start',id:root.id,mi:endpoint.method,line:plan.line||model.m.line,service:engine.service(root.id),business:true},
-      ...model.steps.filter(s=>prefs.all||s.business).map((s,i,rows)=>
+    shown=[start,...steps.map((s,i,rows)=>
         s.kind==='call'&&s.summary&&s.summary===rows[i-1]?.summary&&s.id!==rows[i-1].id?{...s,summary:''}:s),
       {kind:'finish',id:root.id,mi:endpoint.method,line:result.line||model.m.end,service:engine.service(root.id),business:true}].map(describe)
     drawHeader()
@@ -310,7 +366,7 @@ export function journeyView(project,network,dialog){
     const content=$('#content')
     content.hidden=false
     const name=selected?'Własny wariant':model.truncated||result.failed?'Niepełna ścieżka':'Ścieżka sukcesu'
-    content.innerHTML=`<div class="journey"><div class="j-scroll">
+    content.innerHTML=`<div class="journey ${prefs.all?'':'j-simple'}"><div class="j-tooltip" role="tooltip" hidden></div><div class="j-scroll">
       <div class="j-column">
         <div class="j-summary">
           <button data-act="sysOptions" title="Założenia przebiegu">${icon('git-branch',15)} ${name} ${icon('chevron-down',13)}</button>
@@ -321,7 +377,7 @@ export function journeyView(project,network,dialog){
       </div>
     </div><div class="j-rail"></div></div>`
     reader=$('.j-scroll');rail=$('.j-rail')
-    reader.onscroll=updateOutline
+    bindHints()
     drawRail()
   }
   function action(act,id,arm){
@@ -335,8 +391,14 @@ export function journeyView(project,network,dialog){
         })
         reader.querySelector('[data-act="sysFold"]').hidden=true
         return
+      case 'sysHints':
+        $('.j-tooltip').hidden=true
+        return dialog(notes[arm][0],annotationContent(id,arm,true))
       case 'sysLogic':case 'sysTechnical':
+        if(prefs.all===(act==='sysTechnical'))return
+        ;[prefs.picks,prefs.otherPicks]=[prefs.otherPicks,prefs.picks]
         prefs.all=act==='sysTechnical'
+        prefs.tab='outline'
         show(index)
         break
       case 'sysStep':{

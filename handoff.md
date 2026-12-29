@@ -70,3 +70,5 @@ v1.5 · Historia 8 katalogów, menu projektu + ikona. Pamięć trwała przy GUI 
 v1.5 · Graf endpointu usunięty z UI + network.trace. System i zależności zostają. Edge demo, 5 usług, system.mjs 52 endpointy w obu trybach OK. Dalej integracje i skrót biznesowy.
 
 v1.5 · technology.js, lista integracji z nawigacją i etykiety kroków, FlowPlan zna typy zmiennych i Redis. build -Test, Edge demo + 5 usług + 197 diagramów, Consul/Redis/ES → kod OK. Dalej projekcja kroków biznesowych.
+
+v1.5 · businessPath upraszcza sekwencje i decyzje, znaczniki z podglądem i źródłami, niezależne warianty. Scope wywołań wg methodEnd. FlowPlan execute odróżnia Executor. build -Test i Edge flows.mjs wszystkie 52 + 34 endpointy, 290/3489 i 211/11051 kroków. Bez pustych ścieżek, końce HTTP zgodne. Dalej dopracować przykłady schematów i pakiet.

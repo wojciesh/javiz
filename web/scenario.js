@@ -92,6 +92,7 @@ export function scenarios(project,network){
         const row=add(frame,'call',frame.at,{summary:caption||site.summary||'',contract:site.contract||'',
           caller:parent.id,callLine:site.line,business:business(t,m,depth)})
         calls.push(row)
+        frame.call=row
       }
       stack.add(key)
       if(!m.boiler){
@@ -102,6 +103,7 @@ export function scenarios(project,network){
         else while(frame.deferred.length&&!truncated)frame.deferred.shift()()
       }
       stack.delete(key)
+      if(frame.call)frame.call.methodEnd=steps.length
       for(const row of frame.forks){
         row.methodEnd=steps.length
         row.methodExit=frame.exit
@@ -110,9 +112,10 @@ export function scenarios(project,network){
     }
     function transfer(frame,l,where){
       const message=l.protocol!=='HTTP'
-      add(frame,message?'message':'remote',l.line,{link:l,target:l.to>=0?name(l.to):'',title:l.route})
+      const request=add(frame,message?'message':'remote',l.line,{link:l,target:l.to>=0?name(l.to):'',title:l.route})
       if(message||l.target<0||l.to<0)return
       const result=execute(l.to,l.target,frame,{line:l.line},where+'-remote',true)
+      request.methodEnd=steps.length
       if(!result.cycle&&!truncated)add(frame,'reply',result.line||l.line,{id:l.to,mi:l.target,service:service(l.to),result,target:name(frame.id),link:l})
     }
     function invocation(frame,op,where){
@@ -235,7 +238,7 @@ export function scenarios(project,network){
     if(!branch)return {steps:[],truncated:true}
     const remainder=row.exit&&!branch.exit&&!row.exit.skip&&!row.exit.break
     const end=remainder?branch.methodEnd:branch.end
-    return {steps:alt.steps.slice(branch.start,end),picks:overrides,
+    return {steps:alt.steps.slice(branch.start,end),offset:branch.start,picks:overrides,
       exit:remainder?branch.methodExit:branch.exit,truncated:alt.truncated&&end===alt.steps.length}
   }
   return {run,preview,name,service}
