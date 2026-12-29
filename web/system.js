@@ -1,6 +1,6 @@
-import {$,esc,icon,btn,role} from './ui.js'
-import {draw,focusNode} from './graph.js'
-import {indexNetwork,methodKey} from './network.js'
+import {$,esc,icon,btn} from './ui.js'
+import {draw} from './graph.js'
+import {indexNetwork} from './network.js'
 import {journeyView} from './journey.js'
 
 const palette=['#58dfc2','#80b5ff','#b599ff','#f9b666','#fa96c6','#7dd9ee','#a7d879','#fb967b']
@@ -15,7 +15,7 @@ const unique=items=>[...new Set(items)]
 export function systemView(project,host) {
   const {types,files,network}=project
   const graph=indexNetwork(project,host.visible)
-  const {services,endpoints,internal,trace,crosses,serviceOf,unresolved,origins}=graph
+  const {services,endpoints,internal,crosses,serviceOf,origins}=graph
   const journey=journeyView(project,graph,host.dialog)
   const name=id=>services[serviceOf(id)]?.name||files[types[id].file].module
   const groups=services.map((s,i)=>({
@@ -27,11 +27,11 @@ export function systemView(project,host) {
   }))
   const related=groups.filter(s=>s.sent.length||s.received.length)
   const order=[...related,...groups.filter(s=>!related.includes(s))]
-  let term='',onlyCross=false,open=new Set(),current=-1,subset=false,lastTrace=null,display=''
+  let term='',onlyCross=false,open=new Set(),current=-1
   let lastEndpoint=Math.max(0,endpoints.findIndex(crosses))
   const source=(id,line)=>'source:'+types[id].file+':'+line
   const showMap=()=>host.navigate({mode:'system',query:'',group:'',section:''})
-  function go(id,view='journey') {
+  function go(id) {
     const endpoint=endpoints[id]
     if(!endpoint)return
     if((term&&!$('#serviceTree [data-act="sysEndpoint:'+id+'"]'))||(onlyCross&&!crosses(endpoint))){
@@ -39,7 +39,7 @@ export function systemView(project,host) {
     }
     open.add(serviceOf(endpoint.type))
     if(innerWidth<=840)$('#sidebar').hidden=true
-    host.navigate({mode:'system',query:id,group:view,section:'',focus:endpoint.type,mi:endpoint.method})
+    host.navigate({mode:'system',query:id,group:'journey',section:'',focus:endpoint.type,mi:endpoint.method})
   }
   function lists(){
     const items=$('#serviceTree')
@@ -63,11 +63,9 @@ export function systemView(project,host) {
     }).join('')||'<p class="empty">Brak pasujących endpointów.</p>'
     $('#serviceCount').textContent=endpointCount(total)
   }
-  function sidebar(query,group){
+  function sidebar(query){
     current=query===''?-1:Number(query)
     if(current>=0)lastEndpoint=current
-    display=group
-    subset=group==='route'
     const s=$('#sidebar'),scroll=$('#serviceTree')?.scrollTop||0
     s.innerHTML=`<div class="pane-title"><strong>Endpointy</strong><span class="spacer"></span>${btn('hideTree','panel-left','Ukryj mikroserwisy')}</div>
       <button class="map-link ${current<0?'chosen':''}" data-act="sysMap">${icon('network',17)} Mapa systemu<span class="spacer"></span>${services.length}</button>
@@ -93,7 +91,7 @@ export function systemView(project,host) {
     if($('#sidebar').hidden)host.showSidebar()
     term='';onlyCross=false
     open=new Set([i])
-    sidebar(current<0?'':current,display)
+    sidebar(current<0?'':current)
     const entry=$('[data-act="sysBranch:'+i+'"]')
     entry?.scrollIntoView({block:'nearest'})
     if(!groups[i].entries.length)connections(i)
@@ -121,7 +119,6 @@ export function systemView(project,host) {
     host.dialog(title,ls.map(connectionRow).join('')||'<p>Brak wykrytych wywołań zdalnych w tym zakresie.</p>')
   }
   function overview(){
-    lastTrace=null
     context(`<strong class="truncate">Mapa systemu</strong><span class="sys-summary">${noun(groups.length,'mikroserwis','mikroserwisy','mikroserwisów')} · ${endpointCount(endpoints.length)}</span>
       <span class="spacer"></span>${btn('sysConnections','arrow-right-left','Wywołania między usługami','outline',countCalls(internal.length))}${btn('sysChoose','search','Znajdź endpoint','primary','Wybierz endpoint')}`)
     const nodes=[],wires=[]
@@ -162,74 +159,10 @@ export function systemView(project,host) {
     if(!nodes.length)$('#context').insertAdjacentHTML('afterend','<div class="no-services">Nie znaleziono aplikacji Spring Boot, kontrolerów ani odbiorców wiadomości.</div>')
   }
 
-  function pathView(){
-    const endpoint=endpoints[current]
-    const path=trace(endpoint)
-    lastTrace=path
-    const compact=!!(subset&&path.cross.length)
-    const nodes=[],wires=[],seen=new Set()
-    const visible=[...path.nodes].filter(([key])=>!compact||path.route.has(key))
-    const relevant=path.wires.filter(w=>!compact||(path.route.has(w.from)&&path.route.has(w.to)))
-    const remoteKeys=new Set(path.cross.flatMap(w=>[w.from,w.to]))
-    const recurring=new Set(relevant.filter(w=>w.from===w.to).map(w=>w.from))
-    const depths=visible.map(([,n])=>n.depth)
-    const folded=visible.length>3&&visible.length<=15&&unique(depths).length===visible.length
-    const title=endpoint.verb+' '+endpoint.path
-    const controls=`<div class="trace-actions">
-      ${btn('sysEndpoint:'+current,'route','Ścieżka sukcesu','outline','Przepływ')}
-      <button class="endpoint-label" data-act="sysChoose" title="${esc(title)}">${verb(endpoint.verb)}<span class="truncate">${esc(endpoint.path)}</span>${icon('chevron-down',14)}</button>
-      <span class="spacer"></span>
-      <div class="segments">${btn('sysFull','workflow','Wszystkie osiągalne metody',compact?'':'checked','Cały graf · '+path.nodes.size)}
-        ${path.cross.length?btn('sysRoute','arrow-right-left','Tylko drogi prowadzące do innych usług',compact?'checked':'','Między serwisami · '+path.cross.length):''}</div></div>
-      <div class="trace-caption">${btn('sysRoot','crosshair','Ustaw widok na początku','trace-home',esc(name(endpoint.type)))}
-        <span>${unique(visible.map(([,n])=>n.id)).length} typów</span>
-        ${path.unknown.length?btn('sysGaps','circle-help','Zobacz nierozpoznane wywołania zdalne','trace-gaps','Nieustalone cele · '+path.unknown.length):''}
-        <span class="spacer"></span>${path.cross.map((e,i)=>btn('sysCenter:'+i,'arrow-up-right',e.link.route+' · wyśrodkuj przejście','jump-link',esc(name(e.link.to))+' · '+esc(e.link.protocol))).join('')}
-        ${path.cross.length?'':'<span>Brak potwierdzonego przejścia do innej usługi</span>'}</div>`
-    context(controls)
-    $('#context').classList.add('trace-context')
-    for(const [key,n] of visible) {
-      const t=types[n.id],m=t.methods[n.mi],svc=serviceOf(t.id)
-      const info=unresolved.get(key),remote=path.cross.find(e=>e.from===key)
-      const marked=remoteKeys.has(key)||path.root===key
-      const note=remote?remote.link.route:info?'Nieustalony cel · '+info.length:recurring.has(key)?'Rekurencja':''
-      const footer=note?btn(remote?'sysLink:'+remote.link.id:info?'sysUnresolved:'+key:source(n.id,m.line),
-        remote?'arrow-right-left':info?'circle-help':'refresh-cw',note,'nodefoot','<span class="truncate">'+esc(note).replaceAll('/','<wbr>/')+'</span>'):''
-      nodes.push({id:key,type:t,col:n.depth,color:color(svc),active:marked,cls:'call-node'+(path.cross.length&&!path.route.has(key)?' branch-node':''),
-        label:(n.depth===0?'Start · ':'')+name(t.id),tip:t.qualified+' · '+m.name+'('+m.params+')',
-        action:'method:'+key,more:source(n.id,m.line),width:260,foot:footer,
-        rows:[{id:'m',tip:'Otwórz źródło · '+m.name+'('+m.params+')',action:source(n.id,m.line),
-          html:icon('square-function',14)+'<span class="truncate">'+esc(m.name)+'()</span><small>L'+m.line+'</small>'}]})
-    }
-    for(const e of relevant){
-      const k=e.from+'>'+e.to+'_'+e.kind
-      if(seen.has(k)||e.from===e.to)continue
-      seen.add(k)
-      const l=e.link,remote=e.kind==='remote',dispatch=e.kind==='implementation'
-      const description=remote?l.protocol+' · '+l.route:dispatch?'Możliwa implementacja':e.kind==='candidate'?'Możliwe przeciążenie':'Wywołanie'
-      const strong=path.route.has(e.from)&&path.route.has(e.to)
-      wires.push({from:e.from,to:e.to,source:'m',target:dispatch?'m':'head',
-        arrow:true,remote,badge:remote?l.protocol:'',color:remote?'#ffba63':strong?'#58dfc2':'#7187a6',
-        dashed:dispatch||e.kind==='candidate'||l.inferred,label:description+' · L'+l.line,
-        click:remote?()=>connections(serviceOf(l.from),[l]):()=>host.source(types[dispatch?l.to:l.from].file,l.line)})
-    }
-    const layout=folded?(list,place)=>{
-      const columns=list.length<=4?2:3
-      let y=0
-      for(let pos=0;pos<list.length;pos+=columns) {
-        const batch=list.slice(pos,pos+columns)
-        batch.forEach((n,j)=>{n.x=(pos/columns%2===0?j:columns-j-1)*365;n.y=y;place(n)})
-        y+=Math.max(...batch.map(n=>n.h))+48
-      }
-    }:null
-    draw(nodes,wires,{directed:true,layout,fold:folded,root:path.root,map:host.map(),gapX:100,gapY:32,top:106})
-  }
   function show(){
     $('.no-services')?.remove()
-    if(display!=='journey')$('.journey')?.remove()
-    if(current<0)overview()
-    else if(display==='journey')journey.show(current)
-    else pathView()
+    if(current<0){$('.journey')?.remove();overview()}
+    else journey.show(current)
   }
   function action(act,id,i) {
     switch(act){
@@ -243,19 +176,13 @@ export function systemView(project,host) {
         return
       }
       case 'sysEndpoint':return go(id)
-      case 'sysFull':return go(current,'full')
-      case 'sysRoute':return go(current,'route')
       case 'sysLast':return go(lastEndpoint)
-      case 'sysRoot':return focusNode(lastTrace.root,true)
-      case 'sysCenter':return focusNode(lastTrace.cross[id].from,true)
-      case 'sysGaps':return connections(-1,lastTrace.unknown)
-      case 'sysUnresolved':return connections(-1,unresolved.get(methodKey(id,i)))
       case 'sysLink':return connections(serviceOf(network.transfers[id].from),[network.transfers[id]])
       case 'sysCross':
         onlyCross=!onlyCross;term=''
-        return sidebar(current<0?'':current,display)
+        return sidebar(current<0?'':current)
       case 'sysBranch':
-        if(term||onlyCross){term='';onlyCross=false;open=new Set([id]);return sidebar(current<0?'':current,display)}
+        if(term||onlyCross){term='';onlyCross=false;open=new Set([id]);return sidebar(current<0?'':current)}
         if(open.has(id))open.delete(id);else open.add(id)
         return lists()
       case 'sysCollapse':

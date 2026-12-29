@@ -6,7 +6,7 @@ export function indexNetwork(project,visible=()=>true){
   const {services,endpoints,transfers}=network
   const moduleOf=id=>types[id]?files[types[id].file].module:null
   const serviceOf=id=>services.findIndex(s=>s.module===moduleOf(id))
-  const edges=new Map(),unresolved=new Map(),children=new Map()
+  const edges=new Map(),children=new Map()
   function append(map,key,value){
     if(!map.has(key))map.set(key,[])
     map.get(key).push(value)
@@ -57,27 +57,8 @@ export function indexNetwork(project,visible=()=>true){
   }
   const internal=[]
   for(const [id,l] of transfers.entries()){
-    if(l.to<0||l.target<0)append(unresolved,methodKey(l.from,l.method),l)
-    else edge({...l,id},'remote')
+    if(l.to>=0&&l.target>=0)edge({...l,id},'remote')
     if(serviceOf(l.from)>=0&&serviceOf(l.to)>=0&&serviceOf(l.from)!==serviceOf(l.to))internal.push({...l,id})
-  }
-  function trace(endpoint){
-    const root=methodKey(endpoint.type,endpoint.method)
-    const nodes=new Map([[root,{id:endpoint.type,mi:endpoint.method,depth:0}]]),wires=[]
-    const cross=[],unknown=[],reverse=new Map()
-    for(const [key,n] of nodes){
-      for(const l of unresolved.get(key)||[])unknown.push(l)
-      for(const e of edges.get(key)||[]){
-        const l=e.link
-        if(!nodes.has(e.to))nodes.set(e.to,{id:l.to,mi:l.target,depth:n.depth+1})
-        wires.push(e)
-        if(e.kind==='remote'&&moduleOf(l.from)!==moduleOf(l.to))cross.push(e)
-        append(reverse,e.to,e.from)
-      }
-    }
-    const route=new Set(cross.flatMap(e=>[e.from,e.to]))
-    for(const key of route)for(const parent of reverse.get(key)||[])route.add(parent)
-    return {root,nodes,wires,cross,unknown,route}
   }
   // Wyszukiwanie wstecz od granic serwisów pozwala filtrować endpointy bez rozwijania każdego grafu.
   const backwards=new Map()
@@ -89,7 +70,7 @@ export function indexNetwork(project,visible=()=>true){
   }
   const crossing=new Set(internal.filter(l=>l.target>=0).map(l=>methodKey(l.from,l.method)))
   for(const k of crossing)for(const parent of backwards.get(k)||[])crossing.add(parent)
-  return {services,endpoints,internal,trace,serviceOf,unresolved,origins,
+  return {services,endpoints,internal,serviceOf,origins,
     implementations:(id,mi)=>(edges.get(methodKey(id,mi))||[]).filter(e=>e.kind==='implementation').map(e=>e.link),
     crosses:e=>crossing.has(methodKey(e.type,e.method))}
 }

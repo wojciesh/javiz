@@ -216,7 +216,7 @@ function sidebar(){
     return atlas.sidebar(query)
   }
   atlas?.detach()
-  if(isSystem)return system.sidebar(query,group)
+  if(isSystem)return system.sidebar(query)
   const container=$('#sidebar'), scroll=$('#tree')?.scrollTop||0
   container.innerHTML=`<div class="pane-title"><strong>Eksplorator</strong><span class="spacer"></span>
     ${btn('collapse','chevrons-down-up','Zwiń drzewo')+btn('hideTree','panel-left','Ukryj eksplorator')}</div>
@@ -264,7 +264,6 @@ function navigateType(id,i=-1,view='deps'){
   navigate({focus:id,mode:view,mi:i,section:'',group:'',query:''})
 }
 function context(){
-  $('#context').classList.remove('trace-context')
   $('.no-services')?.remove()
   const t=types[focus]
   const crumb=section?featureInfo(section)[0]:mode==='architecture'?group||project.name:mode==='patterns'?'Wzorce w projekcie':t?.name||project.name
@@ -608,9 +607,8 @@ function help(){
     <p>Zielona linia prowadzi przez przewidywaną ścieżkę sukcesu. Pod warunkiem kliknij przerywaną gałąź, aby rozwinąć alternatywę w tym samym miejscu. Kliknij ponownie, żeby ją zwinąć. Możesz otworzyć kilka gałęzi jednocześnie, również zagnieżdżonych. Kliknięcie warunku przenosi do kodu.</p>
     <p>W panelu <b>Warianty</b> możesz zmienić założenia głównego przebiegu. Własny wybór jest oznaczony na złoto. <b>Szczegóły</b> odsłaniają warunki techniczne i operacje pomocnicze. Diagram pokazuje jedną iterację pętli. Prace asynchroniczne są zaznaczone w miejscu ich zlecenia.</p>
     <p>Przebieg jest oszacowaniem na podstawie kodu. Rzeczywista kolejność może zależeć od danych, konfiguracji i wykonania zadań równoległych.</p>
-    <h4>System i pełny graf</h4>
-    <p>Przycisk „Graf” pokazuje osiągalne metody, w tym możliwe implementacje. Przycisk „Między serwisami” zostawia drogi do wywołań zdalnych. Kliknij nazwę serwisu przy strzałce, aby przejść do granicy. Klawisz F pokazuje całość.</p>
-    <p>Strzałki pokazują kierunek wywołania. Złote przewody łączą usługi. Linie przerywane oznaczają warianty i dopasowania pośrednie. Kliknij przewód, aby sprawdzić podstawę połączenia. Kolejne wywołania tej samej metody współdzielą kartę.</p>
+    <h4>Mapa systemu</h4>
+    <p>Strzałki pokazują kierunek komunikacji między usługami. Kliknij przewód, aby zobaczyć obie strony połączenia, kod i prowadzące do niego endpointy. W przepływie kliknij krok wywołania HTTP lub publikacji wiadomości.</p>
     <h4>Wzorce</h4>
     <p>Przegląd pokazuje wykryte wzorce i liczbę wystąpień każdego z nich. Rozwiń „Niewykryte wzorce”, aby poznać także pozostałe schematy. Wybierz zakładkę nad diagramem lub kliknij rolę, aby przejść od schematu przez klasy i metody do źródeł.</p>
     <p>Wskaźnik ról opisuje pokrycie schematu w bieżącym zakresie plików. Jest to sugestia oparta na strukturze projektu. Puste miejsce może oznaczać również zależność zewnętrzną lub kod niewidoczny w indeksie.</p>

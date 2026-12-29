@@ -221,7 +221,6 @@ export function journeyView(project,network,dialog){
       <span class="spacer"></span><div class="segments journey-toggle">
       ${btn('sysLogic','layers','Pokaż logikę biznesową',!prefs.all?'checked':'','Logika biznesowa')}
       ${btn('sysTechnical','list-tree','Pokaż wszystkie rozpoznane kroki i warunki',prefs.all?'checked':'','Szczegóły')}</div>
-      ${btn('sysFull','workflow','Zobacz pełny graf wywołań','outline','Graf')}
       ${btn('sysRail','panel-right','Przebieg i wybór wariantów','outline mobile-rail')}`)
   }
   function drawRail(){

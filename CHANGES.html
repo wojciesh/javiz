@@ -67,6 +67,12 @@
   <section>
     <h2>Wydania</h2>
     <article>
+      <h3>2026-12-30 — <span class="changed">Jeden widok przepływu dla endpointu</span></h3>
+      <ul>
+        <li>Usunięto przycisk <strong>Graf</strong> i osobny graf metod endpointu. Przebieg oraz przejścia między usługami są dostępne bezpośrednio na diagramie. Zakładki <strong>System</strong> i <strong>Zależności</strong> zachowują swoje mapy.</li>
+      </ul>
+    </article>
+    <article>
       <h3>2026-12-30 — <span class="changed">Powrót do ostatnio otwartych projektów</span></h3>
       <ul>
         <li>Przycisk historii przy <strong>Otwórz projekt</strong> i menu nazwy projektu pokazują osiem ostatnich katalogów. Wybranie wpisu ponownie indeksuje jego zawartość.</li>
@@ -175,9 +181,7 @@
     <h2>Śledzenie wywołań w systemie</h2>
     <ol>
       <li>Otwórz zakładkę <strong>System</strong>. Kliknięcie serwisu rozwija listę endpointów. Kliknięcie strzałki między usługami pokazuje obie strony połączenia, ich kod oraz listę endpointów, z których można dojść do tego wywołania.</li>
-      <li>Wybierz <code>GET /api/v1/locators/layers</code> i kliknij <strong>Graf</strong>. Widok <strong>Cały graf</strong> zawiera wszystkie rozpoznane odgałęzienia. Przeciągaj tło, zmieniaj skalę kółkiem myszy lub naciśnij <code>F</code>, aby zmieścić wszystkie karty na ekranie.</li>
-      <li>Przełącz na <strong>Między serwisami</strong>. Zostaną drogi do wywołań zdalnych. Kliknij złoty przewód HTTP, aby zobaczyć przejście z <code>asset-service</code> do <code>config-service</code>. W przeciwnym kierunku działa <code>POST /api/v1/config/locator-layers/upload</code>.</li>
-      <li>Nazwa klasy otwiera szczegóły, wiersz metody przenosi do źródła. Linie przerywane sygnalizują możliwe implementacje lub dopasowania pośrednie. Nazwa usługi ze strzałką nad grafem ustawia widok przy wywołaniu zdalnym.</li>
+      <li>Wybierz <code>GET /api/v1/locators/layers</code>. Kliknij wywołanie HTTP na diagramie, aby sprawdzić przejście z <code>asset-service</code> do <code>config-service</code>. W przeciwnym kierunku działa <code>POST /api/v1/config/locator-layers/upload</code>.</li>
     </ol>
     <div class="note">Wynik jest analizą statyczną. Każda usługa powinna mieć własny moduł lub katalog źródeł. Profil uruchomieniowy, routing bramy, adresy budowane dynamicznie oraz konfiguracja spoza katalogu mogą zmienić rzeczywisty przebieg. Panel „Nieustalone cele” zawiera miejsca wywołań, których nie udało się powiązać jednoznacznie z metodą w projekcie.</div>
   </section>

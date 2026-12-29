@@ -292,16 +292,16 @@ dialog::backdrop{background:#05080ec2}
 .endpoint i{color:var(--teal);flex:none}
 .sys-key{border-top:1px solid var(--border);padding:12px;color:var(--muted)}
 .sys-key span,.sys-key button{display:flex;width:100%;align-items:center;padding:8px;gap:9px;font-size:11.5px;justify-content:flex-start}
-.sys-key span svg,.jump-link{color:var(--teal)}
-.sys-key button svg,.trace-gaps{color:#ebb876}
+.sys-key span svg{color:var(--teal)}
+.sys-key button svg{color:#ebb876}
 .sys-summary,.muted{color:var(--muted)}
 .sys-summary{font-size:12px}
 .system-mode #context{align-items:center;gap:10px;padding:15px 20px;z-index:5}
 .system-mode #context .primary{padding:8px 12px;font-size:12px}
 .system-mode #context>strong{font-size:14px;letter-spacing:-.3px}
-.micro .row,.call-node .row{font:12px Inter,sans-serif;gap:9px;line-height:1.45}
-.micro .row>small,.call-node .row>small,.micro .row>.icon:last-child{margin-left:auto;color:var(--muted);font:11px var(--mono)}
-.micro .nodefoot,.call-node .nodefoot{border-radius:0 0 10px 10px;justify-content:flex-start;padding:9px 16px;font-weight:450;gap:8px}
+.micro .row{font:12px Inter,sans-serif;gap:9px;line-height:1.45}
+.micro .row>small,.micro .row>.icon:last-child{margin-left:auto;color:var(--muted);font:11px var(--mono)}
+.micro .nodefoot{border-radius:0 0 10px 10px;justify-content:flex-start;padding:9px 16px;font-weight:450;gap:8px}
 .micro .nodefoot svg{color:var(--c)}
 .micro .nodehead{padding-block:15px}
 .micro .nodetitle strong{font-size:16px;letter-spacing:-.35px}
@@ -310,33 +310,9 @@ dialog::backdrop{background:#05080ec2}
 .cable.remote:hover .wire{stroke-width:4px}
 .edge-tag rect{fill:#151c27;stroke:currentColor;stroke-width:1px}
 .edge-tag text{fill:currentColor;text-anchor:middle;stroke:none;font-size:10px;font-weight:650}
-.trace-context{flex-wrap:wrap;background:linear-gradient(180deg,#10141bf7 70%,transparent)}
-.trace-actions,.trace-caption,.segments,.endpoint-label{display:flex;align-items:center;gap:9px;min-width:0}
-.trace-actions{flex:1}
-.trace-actions .outline{flex:none}
-.trace-actions .endpoint-label{font:13px var(--mono);border:1px solid #313949;background:#1a202b;padding:7px 10px;color:#e5e9f2}
-.trace-actions .endpoint-label:hover{border-color:var(--teal)}
+.segments,.endpoint-label{display:flex;align-items:center;gap:9px;min-width:0}
 .segments{border-radius:7px;border:1px solid #36404b;padding:3px;gap:4px;background:#181f28;flex:none}
 .segments button{font-size:12px;padding:6px 10px;font-weight:500;gap:6px}
-.trace-caption{width:100%;gap:13px;color:var(--muted);font-size:11.5px;overflow:auto;white-space:nowrap;pointer-events:auto}
-.trace-caption button{font-size:11.5px;padding:4px 7px;gap:5px;flex:none}
-.trace-caption button svg{width:14px;height:14px}
-.trace-home{color:var(--mid)}
-.call-node .nodehead{padding:10px 27px 10px 12px;gap:9px}
-.call-node .bigicon{width:30px;height:30px;border-radius:7px}
-.call-node .bigicon svg{width:18px;height:18px}
-.call-node .nodetitle strong{font-size:14px;letter-spacing:-.25px}
-.call-node .nodetitle{width:100%}
-.call-node .nodetitle strong{overflow-wrap:anywhere;white-space:normal;text-wrap:balance;line-height:1.28}
-.call-node .nodefoot .truncate{white-space:normal;overflow-wrap:anywhere;text-align:left}
-.call-node .nodehead{min-height:69px}
-.call-node .more{top:18px}
-.call-node .kicker{max-width:100%;white-space:nowrap;overflow:hidden;font-size:9px}
-.call-node .rows{padding:2px 0}
-.call-node .row{font:13px var(--mono);height:32px}
-.call-node .nodefoot{color:#f7bd78;padding-block:7px;font:11.5px var(--mono)}
-.call-node.branch-node:not(:hover){border-color:#3a4659;background:#191e26}
-.call-node.branch-node:not(:hover) .nodehead{background:#202734}
 .no-services{position:absolute;inset:40% 14% auto;text-align:center;color:var(--muted)}
 .connection{border:1px solid #313b4a;border-radius:9px;padding:13px;margin:0 0 10px}
 .connection code{display:block;color:var(--teal);padding-top:5px;font:13px var(--mono)}
@@ -358,14 +334,12 @@ dialog::backdrop{background:#05080ec2}
 }
 @media(max-width:1180px){
   .tab:not(.active) span{display:none}
-  .segments button svg,.trace-actions .outline svg{display:none}
+  .segments button svg{display:none}
   .system-mode #context{padding-inline:10px;gap:6px}
 }
 @media(max-width:940px){
   .system-mode #context .history{display:none}
   .system-mode #context .outline{font-size:0;gap:0}
-  .trace-actions .outline svg{display:inline}
-  .trace-actions .segments button{font-size:0;gap:0}
   .segments button svg{display:inline}
 }
 @media(max-width:840px){
@@ -375,7 +349,6 @@ dialog::backdrop{background:#05080ec2}
 @media(max-width:620px){
   .system-mode #context .primary{font-size:0;gap:0}
   .endpoint-label .verb{display:none}
-  .trace-caption{gap:4px}
 }
 
 /* Diagram od żądania do odpowiedzi */
