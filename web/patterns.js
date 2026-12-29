@@ -1,5 +1,46 @@
 // Schemat opisuje oczekiwane role. Każde przypisanie ma osobną lokalizację w indeksie.
 export const shapes={
+  'Bridge':{
+    glyph:'cable',
+    purpose:'Dwie hierarchie mogą rozwijać się niezależnie. Abstrakcja korzysta z wymiennego wykonawcy przez wspólny kontrakt.',
+    example:['Piloty i urządzenia','Pilot z klawiaturą dodaje wybór kanału.','Bazowy pilot przekazuje urządzeniu polecenie włączenia.',
+      'Telewizor i radio włączają się na różne sposoby.'],
+    roles:[['Wariant abstrakcji','Rozszerza dostępne funkcje.','layers'],['Abstrakcja','Przechowuje referencję do wykonawcy.','cable'],
+      ['Wykonawca','Dostarcza operacje dla różnych wariantów abstrakcji.','component']],edges:['rozszerza','wywołuje']
+  },
+  'Composite':{
+    glyph:'folder-tree',
+    purpose:'Klient wykonuje tę samą operację na pojedynczym obiekcie oraz na całym drzewie jego złożeń.',
+    example:['Rozmiar katalogu','Katalog sumuje rozmiary swoich elementów.','Wspólna operacja zwraca liczbę bajtów.',
+      'Plik odczytuje własny rozmiar.'],
+    roles:[['Kontener','Zawiera dzieci o wspólnym typie.','folder-tree'],['Komponent','Określa operacje dla elementu i grupy.','brackets'],
+      ['Liść','Wykonuje operację dla jednego elementu.','leaf']],edges:['zawiera','realizuje'],reverse:1
+  },
+  'Decorator':{
+    glyph:'layers-3',
+    purpose:'Obiekt opakowujący zachowuje kontrakt i dodaje zachowanie przed lub po wywołaniu opakowanego obiektu.',
+    example:['Zapis raportu','Wspólna operacja przyjmuje treść raportu.','Dekorator kompresuje treść przed przekazaniem jej dalej.',
+      'Zwykły zapis umieszcza dane w pliku.'],
+    roles:[['Kontrakt','Określa wspólną operację.','brackets'],['Dekorator','Przekazuje operację i może ją rozszerzyć.','layers-3'],
+      ['Obiekt bazowy','Dostarcza właściwe zachowanie.','component']],edges:['realizuje','opakowuje'],reverse:0
+  },
+  'Flyweight':{
+    glyph:'square-stack',
+    purpose:'Wiele obiektów korzysta ze wspólnej części stanu. Fabryka odszukuje ją w puli za pomocą klucza.',
+    example:['Symbole na mapie','Pula przechowuje grafikę każdego rodzaju symbolu.','Fabryka pobiera grafikę po nazwie lub tworzy ją przy pierwszym użyciu.',
+      'Punkty o różnych współrzędnych używają tej samej grafiki.'],
+    roles:[['Pula','Przechowuje współdzielone obiekty.','database'],['Fabryka','Wyszukuje obiekt lub tworzy brakujący.','boxes'],
+      ['Obiekt współdzielony','Przechowuje stan wspólny dla wielu użyć.','square-stack']],edges:['sprawdza','udostępnia'],reverse:0
+  },
+  'Proxy':{
+    glyph:'key-round',
+    purpose:'Pośrednik udostępnia ten sam kontrakt co obiekt docelowy i kontroluje dostęp do niego.',
+    example:['Poufny dokument','Czytnik prosi o otwarcie dokumentu.','Pośrednik sprawdza uprawnienia użytkownika.',
+      'Dokument udostępnia treść po uzyskaniu zgody.'],
+    roles:[['Kontrakt','Wyznacza operacje dostępne dla klienta.','brackets'],['Pośrednik','Decyduje o przekazaniu żądania.','key-round'],
+      ['Obiekt docelowy','Wykonuje właściwą operację.','component']],edges:['realizuje','wywołuje'],reverse:0
+  },
+
   'Abstract Factory':{
     glyph:'boxes',
     purpose:'Jedna fabryka tworzy zestaw pasujących do siebie produktów. Zmiana fabryki wymienia cały zestaw.',

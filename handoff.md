@@ -80,3 +80,5 @@ v1.5.0 finał · build\1.5.0\Javiz-Windows-x64.zip zweryfikowany (185 wpisów), 
 v1.6 · start dev 7e29300. Refactoring.Guru katalog 22 (5+7+10). Javiz obsługuje 6 + 4 dodatkowe. Dodać 16 detektorów AST, dowody ról, diagramy i przykłady, testy pozytywne i negatywne, regresja obu projektów.
 
 v1.6 · 5 kreacyjnych. PatternFacts skan AST, DesignPatterns po rozwiązaniu typów, Finding.roles → źródła. Test PatternTest i build -Test OK. Dalej strukturalne.
+
+v1.6 · 12/22, wszystkie strukturalne, PatternTest + browser demo i 5 usług OK. Dalej behawioralne.

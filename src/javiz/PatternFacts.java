@@ -78,6 +78,10 @@ final class PatternFacts {
                     if (!result.isEmpty()) returned.add(result);
                     return super.visitReturn(t,p);
                 }
+                @Override public Void visitMemberReference(MemberReferenceTree t,Void p) {
+                    if (t.getMode()==MemberReferenceTree.ReferenceMode.NEW) created.add(raw(t.getQualifierExpression().toString()));
+                    return super.visitMemberReference(t,p);
+                }
                 @Override public Void visitNewClass(NewClassTree t,Void p) {
                     String name=raw(t.getIdentifier().toString());
                     created.add(name);

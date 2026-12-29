@@ -29,7 +29,10 @@ final class DesignPatterns {
         }
         for (Type t:types) {
             creation(t);
+            structure(t);
         }
+        // Dwie implementacje same w sobie są słabszą wskazówką niż rozpoznana relacja ról.
+        for(int id:specialized) types.get(id).patterns().removeIf(p->p.kind().equals("Strategy"));
     }
 
     private PatternFacts info(Type t) { return facts.get(t.id()); }
@@ -130,6 +133,98 @@ final class DesignPatterns {
                 add(t,"Singleton","Prywatna konstrukcja i statyczny dostęp do wspólnej instancji.",op.method.line(),
                     locked,List.of(field(holder,instance,"Statyczne pole instancji")),List.of(op.named("Dostęp do instancji")));
                 return;
+            }
+        }
+    }
+
+    private List<Type> bases(Type t) {
+        return out(t).stream().filter(DesignPatterns::inheritance).map(l->types.get(l.to())).toList();
+    }
+    private List<Type> fieldTypes(Type t,Field field) {
+        return out(t).stream().filter(l->l.kind().equals("field")&&l.label().equals(field.name()))
+            .map(Link::to).distinct().map(types::get).toList();
+    }
+    private Type target(Type t,Field f) {
+        return fieldTypes(t,f).stream().filter(d->d.name().equals(raw(f.type()))).findFirst().orElse(null);
+    }
+    private List<Operation> delegates(Type t,Field f) {
+        return ops(t).stream().filter(op->op.calls.stream().anyMatch(c->c.receiver().equals(f.name()))).toList();
+    }
+    private static List<Evidence> methods(List<Operation> methods,String why) {
+        return methods.stream().map(m->m.at(why)).toList();
+    }
+    private static List<Evidence> declarations(List<Type> types,String why) {
+        return types.stream().map(t->type(t,why)).toList();
+    }
+    private static boolean many(Field f) {
+        return raw(f.type()).matches("(?:\\w*List|Set|\\w*Set|Collection|Iterable|Queue|Deque)")||f.type().endsWith("[]");
+    }
+    private static boolean chainField(Type t,Field f) {
+        return f.name().matches("(?i).*(next|successor|chain|following).*") ||
+            t.methods().stream().anyMatch(m->m.name().matches("(?i)(setNext|next|linkWith|setSuccessor)"));
+    }
+    private final Set<Integer> specialized=new HashSet<>();
+
+    private void structure(Type t) {
+        List<Type> parents=bases(t);
+        for (Field f:t.fields()) {
+            List<Operation> uses=delegates(t,f);
+            if (raw(f.type()).endsWith("Map")) flyweight(t,f,uses);
+            if (many(f)) {
+                for (Type parent:parents) {
+                    if (!fieldTypes(t,f).contains(parent)) continue;
+                    List<Type> leaves=children(parent).stream().filter(c->c!=t&&!info(c).abstractType &&
+                        c.fields().stream().noneMatch(a->many(a)&&fieldTypes(c,a).contains(parent))).toList();
+                    List<Operation> same=ops(t).stream().filter(m->ops(parent).stream().anyMatch(m::overrides)).toList();
+                    if (leaves.isEmpty()||same.isEmpty()) continue;
+                    add(t,"Composite","Kontener i liście realizują wspólny kontrakt. Pole "+f.name()+" zawiera elementy tego kontraktu.",
+                        f.line(),methods(same,"Operacja kontenera"),List.of(type(parent,"Wspólny typ elementu")),
+                        declarations(leaves,"Element bez kolekcji dzieci"));
+                    specialized.add(parent.id());
+                }
+                continue;
+            }
+            Type dependency=target(t,f);
+            if (dependency==null||uses.isEmpty()) continue;
+            if (parents.contains(dependency) && !chainField(t,f)) {
+                List<Operation> forwarded=uses.stream().filter(m->m.invokes(f.name(),m.name()) &&
+                    ops(dependency).stream().anyMatch(m::overrides)).toList();
+                if (forwarded.isEmpty()) continue;
+                boolean proxy=t.name().endsWith("Proxy")||!t.name().endsWith("Decorator")&&
+                    forwarded.stream().anyMatch(m->m.guarded||m.assigned.contains(f.name()));
+                List<Type> targets=children(dependency).stream().filter(c->c!=t&&!info(c).abstractType&&
+                    c.fields().stream().noneMatch(a->raw(a.type()).equals(dependency.name()))).toList();
+                List<Evidence> wrapped=targets.isEmpty()?List.of(field(t,f,"Pole obiektu docelowego")):
+                    declarations(targets,"Możliwa implementacja obiektu docelowego");
+                add(t,proxy?"Proxy":"Decorator",proxy?
+                    "Pośrednik kontroluje dostęp i przekazuje operację przez pole "+f.name()+".":
+                    "Klasa opakowuje obiekt tego samego kontraktu i deleguje do niego operację.",
+                    f.line(),List.of(type(dependency,"Wspólny kontrakt")),methods(forwarded,"Przekazanie do "+f.name()),wrapped);
+                specialized.add(dependency.id());
+            } else if (info(dependency).abstractType && !children(dependency).isEmpty() && !children(t).isEmpty()
+                    && !parents.contains(dependency)) {
+                List<Type> refinements=children(t).stream().filter(c->!info(c).abstractType).toList();
+                if (refinements.isEmpty()||(!info(t).abstractType&&refinements.size()<2)) continue;
+                List<Evidence> implementations=new ArrayList<>(List.of(type(dependency,"Kontrakt wykonawcy")));
+                implementations.addAll(declarations(children(dependency),"Wariant wykonawcy"));
+                add(t,"Bridge","Hierarchia abstrakcji deleguje przez pole "+f.name()+" do niezależnej hierarchii implementacji.",
+                    f.line(),declarations(refinements,"Wariant abstrakcji"),methods(uses,"Delegowanie do wykonawcy"),implementations);
+                specialized.add(dependency.id());
+            }
+        }
+    }
+
+    private void flyweight(Type t,Field pool,List<Operation> uses) {
+        for (Operation op:uses) {
+            Type value=resultType(op);
+            if (value==null||!fieldTypes(t,pool).contains(value)) continue;
+            String name=pool.name();
+            boolean reuse=op.invokes(name,"computeIfAbsent")||op.invokes(name,"get")&&
+                (op.invokes(name,"put")||op.invokes(name,"putIfAbsent"));
+            if (reuse && (op.created.contains(value.name())||t.name().contains("Flyweight"))) {
+                add(t,"Flyweight",op.name()+"() współdzieli obiekty typu "+value.name()+" pod kluczem w puli "+name+".",
+                    op.method.line(),List.of(field(t,pool,"Pula obiektów")),List.of(op.named("Wyszukanie lub utworzenie obiektu")),
+                    List.of(type(value,"Współdzielony obiekt")));
             }
         }
     }
