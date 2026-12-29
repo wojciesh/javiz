@@ -64,3 +64,5 @@ v1.4.0 finał · testy pakietu EXE w Edge OK. Wzorce bez testów 86 daletAssetIn
 2026-12-30 · v1.5 dev od 68424d3. Cele — katalog wykrytych + schematy brakujących, menu, historia projektów, uproszczony przebieg z ikonami, integracje, usunąć Graf z przepływu. Testy oba projekty + demo. Osobne commity.
 
 v1.5 · Wzorce drugie, przegląd 10 rodzajów, niewykryte tylko Schemat. Suwak i wheel usunięte. Edge browser.mjs demo + 5 usług OK, patterns.mjs 86 + 111 OK. Dalej historia projektów.
+
+v1.5 · Historia 8 katalogów, menu projektu + ikona. Pamięć trwała przy GUI lub JAVIZ_HOME, headless bez zapisu domyślnie. Test recent.mjs OK, 422 celowe. Windows java.exe uszkadza część polskich znaków w argumentach CLI, historia UTF-8 OK.

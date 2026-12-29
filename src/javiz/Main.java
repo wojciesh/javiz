@@ -25,19 +25,21 @@ public final class Main {
         Map.entry("inter.woff2","font/woff2"), Map.entry("inter-ext.woff2","font/woff2"),
         Map.entry("logo.svg","image/svg+xml"));
     private final Path demo;
+    private final RecentProjects recent;
     private final AtomicBoolean busy = new AtomicBoolean();
     private final AtomicLong lastActive = new AtomicLong(System.currentTimeMillis());
     private volatile Session current;
     private record Session(Path path, Snapshot data, String revision, byte[] json) {}
 
-    private Main() throws Exception {
+    private Main(boolean headless) throws Exception {
+        recent = new RecentProjects(headless);
         Path location = Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
         demo = location.resolve("order-service");
     }
 
     public static void main(String[] args) throws Exception {
-        Main app = new Main();
         List<String> options = Arrays.asList(args);
+        Main app = new Main(options.contains("--headless"));
         int project = options.indexOf("--project");
         app.load(project >= 0 ? Path.of(args[project+1]) : app.demo);
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
@@ -55,10 +57,12 @@ public final class Main {
     }
 
     private Session load(Path dir) throws IOException {
+        dir = dir.toRealPath();
         boolean isDemo = dir.equals(demo);
         Snapshot data = new Analyzer().analyze(dir,isDemo);
         String revision = UUID.randomUUID().toString();
         byte[] response = ("{\"rev\":\""+revision+"\",\"data\":"+Model.json(data.index())+"}").getBytes(StandardCharsets.UTF_8);
+        if (!isDemo) recent.remember(dir);
         return current = new Session(dir,data,revision,response);
     }
 
@@ -91,6 +95,8 @@ public final class Main {
             Session snapshot = current;
             if (path.equals("ping")) respond(req,200,snapshot.revision());
             else if (path.equals("index")) send(req,200,"application/json",snapshot.json());
+            else if (path.equals("recent")) send(req,200,"application/json",
+                Model.json(recent.list(snapshot.path())).getBytes(StandardCharsets.UTF_8));
             else if (path.equals("search/"+snapshot.revision())) {
                 String query = new String(req.getRequestBody().readNBytes(1024), StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
                 record Hit(int file, int line, String text) {}
@@ -114,14 +120,19 @@ public final class Main {
                 }
                 try { respond(req,200,snapshot.data.sources().get(Integer.parseInt(parts[2]))); }
                 catch (IndexOutOfBoundsException | NumberFormatException e) { respond(req,404,"Nieznany plik."); }
-            } else if (Set.of("open","demo","refresh").contains(path)) {
+            } else if (Set.of("open","demo","refresh").contains(path) || path.startsWith("recent/")) {
                 if (!busy.compareAndSet(false,true)) { respond(req,409,"Trwa już otwieranie projektu."); return; }
                 try {
                     Path folder = switch (path) {
                         case "demo" -> demo;
                         case "refresh" -> snapshot.path();
-                        default -> selectDirectory(snapshot);
+                        case "open" -> selectDirectory(snapshot);
+                        default -> recent.resolve(path.substring("recent/".length()));
                     };
+                    if (folder == null && path.startsWith("recent/")) {
+                        respond(req,404,"Projektu nie ma już w historii.");
+                        return;
+                    }
                     if (folder == null) req.sendResponseHeaders(204,-1);
                     else {
                         Session next;

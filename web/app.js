@@ -204,7 +204,7 @@ function header(){
     <button class="project" data-act="project" title="Menu projektu">${icon('folder',18)}<span class="truncate">${esc(project.name)}</span>${icon('chevron-down',14)}</button>
     <button class="search" data-act="search">${icon('search',16)}<span>Szukaj w projekcie…</span><kbd>Ctrl K</kbd></button>
     <div class="toolbar">${btn('open','folder-open','Otwórz projekt','primary','<span>Otwórz projekt</span>')}
-    ${btn('settings','settings','Ustawienia widoku','plain')}${btn('help','circle-help','Pomoc i skróty klawiaturowe','plain')}</div>`
+    ${btn('recent','history','Ostatnio otwarte projekty','plain')}${btn('settings','settings','Ustawienia widoku','plain')}${btn('help','circle-help','Pomoc i skróty klawiaturowe','plain')}</div>`
 }
 function sidebar(){
   const isSystem=mode==='system'&&!section
@@ -580,6 +580,16 @@ function search(scope=null){
   input.focus()
   update()
 }
+async function projectMenu(anchor,actions=''){
+  menu(anchor,actions+'<h4>Ostatnio otwarte projekty</h4><div class="recent-list"></div>')
+  const list=popup.querySelector('.recent-list')
+  try{
+    const rows=await (await request('recent')).json()
+    list.innerHTML=rows.map(r=>btn('reopen:'+r.id,r.active?'check':'folder',r.path,'recent-entry'+(r.active?' active':''),
+      `<span class="truncate">${esc(r.name)}<small class="truncate">${esc(r.path)}</small></span>`)).join('')||
+      '<p>Otwórz projekt z dysku, aby dodać go do historii.</p>'
+  }catch(e){list.textContent=e.message}
+}
 function menu(anchor,html){
   const b=anchor.getBoundingClientRect()
   popup.innerHTML=html
@@ -637,7 +647,9 @@ function action(text,el){
   switch(a){
     case 'open':case 'refresh':case 'demo':return load(a)
     case 'retry':return load('index')
-    case 'project':return menu(el,btn('open','folder-open','Otwórz projekt','','Otwórz projekt')+btn('refresh','refresh-cw','Odśwież indeks','','Odśwież indeks')+btn('demo','boxes','Projekt przykładowy','','Projekt przykładowy'))
+    case 'recent':return projectMenu(el)
+    case 'reopen':return load('recent/'+v)
+    case 'project':return projectMenu(el,btn('open','folder-open','Otwórz projekt','','Otwórz projekt')+btn('refresh','refresh-cw','Odśwież indeks','','Odśwież indeks')+btn('demo','boxes','Projekt przykładowy','','Projekt przykładowy'))
     case 'settings':return menu(el,'<h4>Ustawienia widoku</h4>'+option('map','Minimapa')+option('boiler','Pokaż boilerplate')+option('tests','Pokaż testy')+option('values','Typy danych i sygnatury')+btn('help','circle-help','Pomoc','','Pomoc i skróty'))
     case 'filters':return menu(el,'<h4>Zakres indeksu</h4>'+option('tests','Pokaż testy')+option('boiler','Pokaż boilerplate')+option('values','Typy danych i sygnatury')+
       '<h4>Kierunek grafu</h4>'+[['both','Oba kierunki'],['in','Przychodzące'],['out','Wychodzące']].map(([key,label])=>btn('dir:'+key,key===direction?'circle-dot':'',label,'option '+(key===direction?'checked':''),label)).join(''))

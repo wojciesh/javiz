@@ -185,6 +185,11 @@ select{flex:1;min-width:0;padding:8px;background:#111720;border:1px solid #383f4
 #popup button{width:100%;justify-content:flex-start;padding:9px 10px}
 #popup h4:not(:first-child){border-top:1px solid var(--border);padding-top:12px}
 #popup .option:not(.checked){padding-left:34px}
+.recent-list{width:min(390px,85vw);max-height:min(480px,calc(100vh - 260px));overflow:auto}
+.recent-list p{margin:8px;color:var(--muted)}
+.recent-entry span{text-align:left;font-weight:600}
+.recent-entry small{display:block;color:var(--muted);font-weight:400;margin-top:3px}
+.recent-entry.active{color:var(--teal)}
 dialog{padding:0;width:min(560px,92vw);max-height:86vh;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#05080ec2}
