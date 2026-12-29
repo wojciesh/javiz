@@ -5,7 +5,7 @@ const shapes={
     roles:[['Kontekst','Korzysta z operacji bez znajomości konkretnego algorytmu.','component'],
       ['Strategia','Deklaruje wspólne operacje.','brackets'],
       ['Implementacje','Co najmniej dwa warianty realizują ten sam kontrakt.','git-fork',2]],
-    edges:['korzysta','implementują'],reverse:1
+    edges:['korzysta','implementuje'],reverse:1
   },
   'Porty i adaptery':{
     purpose:'Logika aplikacji definiuje port, a adapter realizuje go na granicy z infrastrukturą.',
@@ -59,9 +59,11 @@ const usage=l=>['call','field','inject'].includes(l.kind)&&l.from!==l.to
 const site=(t,line=t.line,mi=-1,why='Deklaracja typu',name=t.name,note='')=>({t,line,mi,why,name,note})
 const member=(t,m,why)=>site(t,m.line,t.methods.indexOf(m),why)
 const matchMethod=(t,f)=>t.methods.find(m=>m.line===f.line&&f.detail.startsWith(m.name+'('))
-const inbound=(links,types)=>links.map(l=>site(types[l.from],l.line,l.method,
-  l.kind==='call'?'Wywołanie '+l.label+'()':l.kind==='implements'?'Implementacja kontraktu':
-  l.kind==='field'?'Pole '+l.label:'Wstrzyknięcie w konstruktorze'))
+const inbound=(links,types)=>links.map(l=>({
+  ...site(types[l.from],l.line,l.method,l.kind==='call'?'Wywołanie '+l.label+'()':
+    l.kind==='implements'?'Implementacja kontraktu':l.kind==='field'?'Pole '+l.label:'Wstrzyknięcie w konstruktorze'),
+  operation:l.kind==='call'?l.label:null
+}))
 const outbound=(links,types)=>links.map(l=>{
   const t=types[l.to],m=t.methods[l.target]
   return m?member(t,m,'Wywoływana metoda'):site(t)

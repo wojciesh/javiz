@@ -20,6 +20,7 @@ public final class Main {
         Map.entry("system.js","text/javascript"), Map.entry("network.js","text/javascript"),
         Map.entry("journey.js","text/javascript"), Map.entry("scenario.js","text/javascript"),
         Map.entry("patterns.js","text/javascript"),
+        Map.entry("pattern-view.js","text/javascript"), Map.entry("patterns.css","text/css"),
         Map.entry("ui.js","text/javascript"), Map.entry("icons.svg","image/svg+xml"),
         Map.entry("inter.woff2","font/woff2"), Map.entry("inter-ext.woff2","font/woff2"),
         Map.entry("logo.svg","image/svg+xml"));

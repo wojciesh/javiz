@@ -1,6 +1,7 @@
 import {$,esc,icon,btn,role,mark,featKinds,featureInfo,linkLabels,methodIcon,isBoiler,highlight} from './ui.js'
 import {draw,fit,graphCommand} from './graph.js'
 import {systemView} from './system.js'
+import {patternView} from './pattern-view.js'
 
 const token=location.hash.slice(1) || sessionStorage.getItem('javiz')
 if(token) sessionStorage.setItem('javiz',token)
@@ -15,7 +16,12 @@ const prefs={boiler:false,tests:false,values:false,map:true,...JSON.parse(localS
 const modal=$('#modal'), popup=$('#popup')
 let project,rev,types,files,links,outgoing,incoming,features,patterns,tree,focus,mode,mi,group,side
 let past=[],future=[],expanded=new Set(),expandedNodes=new Set(),direction='both',section='',query='',limit=3
-let sourceState,noticeTimeout,scrollTree=false,system
+let sourceState,noticeTimeout,scrollTree=false,system,atlas
+const inAtlas=()=>mode==='patterns'&&!section&&group!=='catalog'
+function patternWorkspace(){
+  const revision=rev
+  return patternView(project,prefs.tests,{navigate,read:async file=>(await request('source/'+revision+'/'+file)).text()})
+}
 function prepareSystem(){
   system=systemView(project,{navigate,source,dialog:showDialog,visible:visibleLink,map:()=>prefs.map,
     showSidebar(){ $('#sidebar').hidden=false;tabs() }})
@@ -70,6 +76,7 @@ async function load(path) {
     const previousEndpoint=previous&&mode==='system'?project.network.endpoints[query]:null
     rev=result.rev
     project=result.data
+    atlas=null
     ;({types,files,links}=project)
     document.title=project.name+' · Javiz'
     outgoing=types.map(()=>[])
@@ -202,6 +209,12 @@ function sidebar(){
   const isSystem=mode==='system'&&!section
   document.body.classList.toggle('system-mode',isSystem)
   document.body.classList.toggle('journey-mode',isSystem&&group==='journey')
+  document.body.classList.toggle('pattern-mode',inAtlas())
+  if(inAtlas()){
+    atlas??=patternWorkspace()
+    return atlas.sidebar(query)
+  }
+  atlas?.detach()
   if(isSystem)return system.sidebar(query,group)
   const container=$('#sidebar'), scroll=$('#tree')?.scrollTop||0
   container.innerHTML=`<div class="pane-title"><strong>Eksplorator</strong><span class="spacer"></span>
@@ -282,7 +295,8 @@ function view() {
   content.hidden=!listMode
   $('#canvas').hidden=listMode
   if(listMode){
-    if(section||mode==='patterns') catalog()
+    if(inAtlas())atlas.show()
+    else if(section||mode==='patterns') catalog()
     else if(mode==='architecture'||!types.length) architecture()
     else flow()
     content.scrollTop=0
@@ -400,7 +414,7 @@ function details(){
       ${m?btn('trace:'+t.id+':'+side.i,'workflow','Bezpośrednie wywołania','outline','Wywołania'):btn(go(t),'focus','Wyśrodkuj klasę','outline','Wyśrodkuj')}
       ${endpointId>=0?btn('sysEndpoint:'+endpointId,'route','Od żądania do odpowiedzi','outline','Przepływ'):''}</div></div>
     ${block('Spring i Java',lines.map(({f,i})=>btn(sourceAct(t,f.line),featureInfo(f.kind)[1],'Otwórz w kodzie','item','<span>'+esc(f.detail)+'<small>'+esc(t.methods[i]?.name||t.name)+' · L'+f.line+'</small></span>')).join(''))}
-    ${block('Możliwe wzorce',t.patterns.map(f=>btn(sourceAct(t,f.line),'shapes','Zobacz kod','item','<span>'+esc(f.kind)+'<small>'+esc(f.detail)+'</small></span>')).join(''))}
+    ${block('Możliwe wzorce',t.patterns.map(f=>btn('pOpen:'+patterns.findIndex(p=>p.f===f),'shapes','Otwórz diagram wzorca','item','<span>'+esc(f.kind)+'<small>'+esc(f.detail)+'</small></span>')).join(''))}
     ${!m?block('Metody',methods(t).map(m=>btn('method:'+t.id+':'+m.i,'',signature(m),'item',methodIcon(m)+'<span>'+esc(m.name)+'()<small>'+esc(m.returns)+'</small></span>')).join(''))+
       block('Pola',fields(t).map(f=>btn(sourceAct(t,f.line),'box','Otwórz pole','item','<span>'+esc(f.name)+'<small>'+esc(f.type)+'</small></span>')).join('')):''}
     ${block('Zależności wychodzące',relate(false))}${block('Powiązania przychodzące',relate(true))}
@@ -484,6 +498,7 @@ function catalog(){
     groups.map((k,i)=>btn(spring?'features:'+k:'pattern:'+i,spring?featureInfo(k)[1]:'',k,(spring?section:query)===k?'selected':'',esc(spring?featureInfo(k)[0]:k)+' · '+count(k))).join('')+'</div>'+
     (list.length?list.map(({t,f,i})=>`<article class="catalog-row"><button data-act="${go(t,i)}">${spring?mark(t,20):icon('shapes',20)}
       <span><b>${esc(spring?f.detail:f.kind)}</b><small>${esc(fileOf(t).module)} · ${esc(t.name)}${i>=0?'.'+esc(t.methods[i].name)+'()':''}</small>${spring?'':'<p>'+esc(f.detail)+'</p>'}</span></button>
+      ${!spring?btn('pOpen:'+patterns.findIndex(p=>p.f===f),'workflow','Otwórz diagram wzorca','outline','Diagram'):''}
       ${section==='http'&&system.endpointId(t.id,i,f.detail)>=0?btn('sysEndpoint:'+system.endpointId(t.id,i,f.detail),'route','Od żądania do odpowiedzi','outline','Przepływ'):''}
       ${i>=0?btn('trace:'+t.id+':'+i,'route','Zobacz przepływ'):''}${btn(sourceAct(t,f.line),'code-xml','Otwórz kod','outline','L'+f.line)}</article>`).join(''):'<p class="empty">Brak wyników w tym zakresie.</p>')
 }
@@ -585,6 +600,9 @@ function help(){
     <h4>System i pełny graf</h4>
     <p>Przycisk „Graf” pokazuje osiągalne metody, w tym możliwe implementacje. Przycisk „Między serwisami” zostawia drogi do wywołań zdalnych. Kliknij nazwę serwisu przy strzałce, aby przejść do granicy. Klawisz F pokazuje całość.</p>
     <p>Strzałki pokazują kierunek wywołania. Złote przewody łączą usługi. Linie przerywane oznaczają warianty i dopasowania pośrednie. Kliknij przewód, aby sprawdzić podstawę połączenia. Kolejne wywołania tej samej metody współdzielą kartę.</p>
+    <h4>Wzorce</h4>
+    <p>Wybierz przykład na liście po lewej. Przesuwaj suwak lub obracaj kółko myszy nad diagramem, aby przejść od schematu przez klasy i metody do źródeł. Kliknięcie klocka przybliża wybraną rolę. W dolnym panelu możesz zmienić klasę lub miejsce w kodzie.</p>
+    <p>Wskaźnik ról opisuje pokrycie schematu w bieżącym zakresie plików. Jest to sugestia oparta na strukturze projektu. Puste miejsce może oznaczać również zależność zewnętrzną lub kod niewidoczny w indeksie.</p>
     <h4>Graf zależności</h4>
     <p>Po lewej są użytkownicy klasy, po prawej jej zależności. Linia ciągła oznacza wywołanie, przerywana inną relację. Kliknij przewód, aby zobaczyć jego źródło. Nagłówek karty zmienia centrum grafu, a metoda otwiera szczegóły.</p>
     <p>Przeciągaj tło lub karty i zmieniaj skalę kółkiem myszy. W filtrach włączysz testy, proste akcesory i powiązania przez typy danych.</p>
@@ -599,6 +617,8 @@ function toggle(key){
   if(key==='map'){if(!$('#canvas').hidden)view();return}
   if(key==='boiler')prepareSystem()
   if(key==='tests'){
+    atlas?.detach()
+    atlas=null
     if(!types.some(enabled)&&types.length){prefs.tests=true;save();notify('Projekt zawiera tylko typy testowe.');return}
     past=[];future=[]
     if(types[focus]&&!enabled(types[focus])){focus=types.find(enabled).id;mi=-1;side=null}
@@ -647,12 +667,18 @@ function action(text,el){
       card?.classList.add('highlight');return card?.scrollIntoView({block:'center'})
     }
     case 'pattern':return navigate({query:unique(patterns.map(({f})=>f.kind))[id]||''})
+    case 'pList':return navigate({mode:'patterns',group:'catalog',query:'',section:'',mi:-1})
+    case 'pOpen':
+      if(innerWidth<=840)$('#sidebar').hidden=true
+      return navigate({mode:'patterns',group:'',section:'',mi:-1,focus:patterns[id].t.id,query:id})
     case 'go':return navigateType(id,i,mode==='hierarchy'&&!section?'hierarchy':'deps')
     case 'method':return inspect(id,i)
     case 'findMethod':navigateType(id,i);return inspect(id,i)
     case 'inspect':return inspect(id)
     case 'trace':return navigateType(id,i,'flow')
-    case 'details':if(!side&&types[focus])return inspect(focus,mi)
+    case 'details':
+      if(!side&&inAtlas()&&atlas.selected())return inspect(atlas.selected().t.id)
+      if(!side&&types[focus])return inspect(focus,mi)
     case 'closeSide':side=null;details();return tabs()
     case 'back':return moveHistory(past,future)
     case 'forward':return moveHistory(future,past)
@@ -661,7 +687,8 @@ function action(text,el){
     case 'prevMatch':return searchSource(-1)
     case 'full':return document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>notify('Tryb pełnoekranowy jest niedostępny.'))
     case 'warnings':return showDialog('Ostrzeżenia indeksu',project.warnings.map(w=>'<p>'+esc(w)+'</p>').join(''))
-    default:graphCommand(a)
+    default:if(inAtlas()&&a.startsWith('p'))return atlas.action(a,id,i,el)
+      graphCommand(a)
   }
 }
 document.addEventListener('click',e=>{
