@@ -28,6 +28,7 @@ final class Analyzer {
     private final Map<Integer,List<Integer>> arities = new HashMap<>();
     private final Set<String> versions = new TreeSet<>();
     private final SystemIndex system = new SystemIndex(files, types, links);
+    private final DesignPatterns patterns = new DesignPatterns(types,links,files);
     private final FlowPlan flow = new FlowPlan();
     private record Reference(int from, String type, String kind, String label, int line, int method, int argc) {}
 
@@ -100,6 +101,7 @@ final class Analyzer {
         resolveLinks();
         var network = system.build();
         Spring.patterns(types, links);
+        patterns.detect();
         return new Snapshot(new Index(root.getFileName().toString(), demo, String.join(", ", versions),
                 files, types, links, warnings, network, flow.program()), sources);
     }
@@ -211,6 +213,7 @@ final class Analyzer {
                     new Body(type,-1,new HashMap<>(fields),type.features()).scan(member,null);
                 }
             }
+            patterns.collect(type,tree,this::line);
             if (!files.get(file).test()) system.collect(type, tree, this::line);
             return super.visitClass(tree,id);
         }

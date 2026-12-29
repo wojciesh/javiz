@@ -65,7 +65,7 @@ export function patternView(project,tests,host){
     root.innerHTML=kinds.map(k=>{
       const list=visible.filter(e=>e.kind===k)
       if(!list.length)return ''
-      return `<section><div class="p-category">${icon(icons[k]||'shapes',15)} ${esc(k)}<small>${list.length}</small></div>
+      return `<section><div class="p-category">${icon(icons[k]||shapes[k].glyph||'shapes',15)} ${esc(k)}<small>${list.length}</small></div>
         ${list.map(e=>`<button class="p-result ${e===current?'active':''}" data-act="pOpen:${e.id}" title="${esc(e.t.qualified+' · '+e.f.detail)}">
           <span>${identifier(e.name)}</span><i class="${e.filled===3?'complete':''}" title="Obsadzone role · ${e.filled}/3">${icon(e.filled===3?'circle-check':'circle-dashed',14)}</i>
         </button>`).join('')}</section>`
@@ -88,7 +88,7 @@ export function patternView(project,tests,host){
     const tiles=kinds.map(k=>{
       const examples=list(k)
       return `<section class="p-tile">
-        <button data-act="pOpen:${examples[0].id}"><span class="p-badge">${icon(icons[k]||'shapes',20)}</span>
+        <button data-act="pOpen:${examples[0].id}"><span class="p-badge">${icon(icons[k]||shapes[k].glyph||'shapes',20)}</span>
         <strong>${esc(k)}</strong>${icon('chevron-right',16)}</button>
         <p>${esc(shapes[k].purpose)}</p>
         <details><summary>${icon('list',15)} Wystąpienia · ${examples.length} ${icon('chevron-down',14)}</summary>
@@ -101,7 +101,7 @@ export function patternView(project,tests,host){
       <div class="p-tiles">${tiles}</div>
       ${missing.length?`<details class="p-absent" ${expanded?'open':''}><summary>${icon('bookmark',16)} Niewykryte wzorce · ${missing.length} ${icon('chevron-down',15)}</summary>
       <p>Te wzorce są w bibliotece Javiz. W wybranym zakresie plików nie znaleziono ich przykładów.</p>
-      ${missing.map(k=>`<button data-act="pLearn:${library.indexOf(k)}">${icon(icons[k]||'shapes',17)}
+      ${missing.map(k=>`<button data-act="pLearn:${library.indexOf(k)}">${icon(icons[k]||shapes[k].glyph||'shapes',17)}
         <span><strong>${esc(k)}</strong><small>${esc(shapes[k].purpose)}</small></span> Schemat ${icon('chevron-right',14)}</button>`).join('')}</details>`:''}
       ${technologyList()}</div>`
     const absent=$('.p-absent')
@@ -115,7 +115,7 @@ export function patternView(project,tests,host){
     ctx.querySelector('.crumb').innerHTML=icon('shapes',16)+'<strong class="truncate">'+esc(current.kind)+'</strong>'
     ctx.insertAdjacentHTML('beforeend',`<div class="p-levels" aria-label="Poziom szczegółowości">${stages.slice(0,current.study?1:4).map((s,i)=>btn('pLevel:'+i,'',s,'',s)).join('')}</div>`)
     content.innerHTML=`<div class="p-workspace ${current.study?'p-study':''}">
-      <div class="p-heading"><div class="p-badge">${icon(icons[current.kind]||'shapes',23)}</div>
+      <div class="p-heading"><div class="p-badge">${icon(icons[current.kind]||current.glyph||'shapes',23)}</div>
         <div><h2>${identifier(current.name)}</h2><p>${esc(current.purpose)}</p></div>
         ${current.study?btn('mode:patterns','arrow-left','Przegląd wzorców','outline','Przegląd'):`<div class="p-score ${current.filled<3?'partial':''}" title="Role zidentyfikowane w widocznej części projektu">
           ${icon(current.filled<3?'circle-dashed':'circle-check',16)} Role · ${current.filled}/3</div>`}
@@ -149,7 +149,7 @@ export function patternView(project,tests,host){
     const item=slot.items[j]
     const selected=!current.study&&i===state.slot&&state.items[i]===j
     const p=item?.sites[state.items[i]===j?state.sites[i]:matchingSite(item,i)]
-    const title=slot.min>1?(current.kind==='Facade'?'Komponent ':'Wariant ')+(j+1):slot.title
+    const title=slot.min>1?(current.kind==='Facade'?'Komponent ':current.kind==='Abstract Factory'?'Produkt ':'Wariant ')+(j+1):slot.title
     const hint=current.study?slot.description:!item?'Brak w indeksie':!level?slot.description:
       level>=2?place(p):item.note||''
     const label=!level?title:item?.name||title

@@ -6,12 +6,16 @@ import java.util.*;
 final class Model {
     record FileInfo(String path, String module, boolean test, int lines) {}
     record Feature(String kind, String detail, int line) {}
+    record Evidence(int type, int method, int line, String why, String label) {}
+    record Finding(String kind, String detail, int line, List<List<Evidence>> roles) {
+        Finding(String kind, String detail, int line) { this(kind,detail,line,List.of()); }
+    }
     record Field(String name, String type, int line, boolean boiler) {}
     record Method(String name, String returns, String params, int line, int end,
                   List<String> annotations, List<Feature> features, boolean boiler, String access) {}
     record Type(int id, int file, String pkg, String name, String qualified, String kind, String role,
                 int line, int end, int outer, List<String> annotations,
-                List<Field> fields, List<Method> methods, List<Feature> features, List<Feature> patterns) {}
+                List<Field> fields, List<Method> methods, List<Feature> features, List<Finding> patterns) {}
     record Link(int from, int to, String kind, String label, int line, int method, int target) {}
     record Index(String name, boolean demo, String boot, List<FileInfo> files,
                  List<Type> types, Collection<Link> links, List<String> warnings, SystemIndex.Network network,

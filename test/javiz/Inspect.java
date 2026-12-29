@@ -14,7 +14,7 @@ public class Inspect {
                 index.warnings().size(), (System.nanoTime()-start) / 1e9);
         System.out.println(index.types().stream().collect(Collectors.groupingBy(Type::role,Collectors.counting())));
         System.out.println(index.links().stream().collect(Collectors.groupingBy(Link::kind,Collectors.counting())));
-        System.out.println(index.types().stream().flatMap(t -> t.patterns().stream()).collect(Collectors.groupingBy(Feature::kind,Collectors.counting())));
+        System.out.println(index.types().stream().flatMap(t -> t.patterns().stream()).collect(Collectors.groupingBy(Finding::kind,Collectors.counting())));
         System.out.println(index.types().stream().flatMap(t -> t.methods().stream()).flatMap(m -> m.features().stream()).collect(Collectors.groupingBy(Feature::kind,Collectors.counting())));
         System.out.println("Index " + Model.json(index).length() + " chars");
     }

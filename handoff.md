@@ -76,3 +76,7 @@ v1.5 · businessPath upraszcza sekwencje i decyzje, znaczniki z podglądem i źr
 v1.5 · 10 schematów z przykładami, testy izolują JAVIZ_HOME. Także --headless zapisuje historię. EXE build\1.5.0\Javiz\Javiz.exe OK, npm test + browser, patterns, system, flows dla obu próbek OK. Historia w profilu działa w obie strony. Dalej ZIP i skróty.
 
 v1.5.0 finał · build\1.5.0\Javiz-Windows-x64.zip zweryfikowany (185 wpisów), podglądy obok. Oba skróty → 1.5.0, argumenty zachowane. CHANGES.html 6 sekcji, 2 linki OK. Próbki bez zmian. Zakres statyczny, integracje i ścieżka sukcesu heurystyczne. dev 8eb1229 na origin, main bez zmian.
+
+v1.6 · start dev 7e29300. Refactoring.Guru katalog 22 (5+7+10). Javiz obsługuje 6 + 4 dodatkowe. Dodać 16 detektorów AST, dowody ról, diagramy i przykłady, testy pozytywne i negatywne, regresja obu projektów.
+
+v1.6 · 5 kreacyjnych. PatternFacts skan AST, DesignPatterns po rozwiązaniu typów, Finding.roles → źródła. Test PatternTest i build -Test OK. Dalej strukturalne.

@@ -1,5 +1,31 @@
 // Schemat opisuje oczekiwane role. Każde przypisanie ma osobną lokalizację w indeksie.
 export const shapes={
+  'Abstract Factory':{
+    glyph:'boxes',
+    purpose:'Jedna fabryka tworzy zestaw pasujących do siebie produktów. Zmiana fabryki wymienia cały zestaw.',
+    example:['Motyw interfejsu','Fabryka ciemnego motywu nadaje kontrolkom wspólny wygląd.',
+      'Kontrakt wymaga tworzenia przycisku i pola tekstowego.','Klient otrzymuje oba elementy w ciemnym wariancie.'],
+    roles:[['Wariant fabryki','Wybiera konkretne klasy produktów.','component'],
+      ['Fabryka abstrakcyjna','Deklaruje sposób tworzenia kilku rodzajów produktów.','boxes'],
+      ['Produkty','Określają typy elementów należących do rodziny.','box',2]],edges:['implementuje','tworzy']
+  },
+  'Prototype':{
+    glyph:'copy',
+    purpose:'Nowy obiekt powstaje przez skopiowanie już skonfigurowanego egzemplarza.',
+    example:['Kopia zamówienia','Pierwsze zamówienie zawiera listę produktów i dane odbiorcy.',
+      'Operacja kopiowania przenosi te wartości do nowego obiektu.','Nowe zamówienie otrzymuje własny numer.'],
+    roles:[['Prototyp','Dostarcza stan do skopiowania.','box'],['Kopiowanie','Tworzy drugi egzemplarz.','copy'],
+      ['Kopia','Jest osobnym obiektem o stanie wyprowadzonym z prototypu.','files']],edges:['udostępnia','zwraca']
+  },
+  'Singleton':{
+    glyph:'lock-keyhole',
+    purpose:'Typ ogranicza tworzenie obiektów i udostępnia jedną wspólną instancję.',
+    example:['Rejestr urządzeń','Kod spoza rejestru nie może wywołać konstruktora.',
+      'Wspólny rejestr przechowuje listę urządzeń.','Kolejne wywołania zwracają ten sam rejestr.'],
+    roles:[['Konstrukcja','Ogranicza tworzenie obiektów.','lock-keyhole'],['Instancja','Przechowuje wspólny egzemplarz.','box'],
+      ['Punkt dostępu','Udostępnia istniejącą instancję.','key-round']],edges:['ogranicza','zwraca'],reverse:1
+  },
+
   'Strategy':{
     example:['Wycena dostawy',
       'Koszyk prosi o wycenę dla paczki.',
@@ -150,6 +176,8 @@ export function patternIndex(project,tests=false){
     if(all.length===1)return all[0]
   }
   function bind(t,f){
+    if(f.roles?.length)return f.roles.map(points=>points.filter(p=>ok(types[p.type])).map(p=>
+      site(types[p.type],p.line,p.method,p.why,p.label||types[p.type].name)))
     const inc=incoming[t.id],out=outgoing[t.id],m=matchMethod(t,f)
     const callers=inc.filter(usage)
     const deps=out.filter(l=>usage(l)&&!['dto','record','entity','enum'].includes(types[l.to].role))

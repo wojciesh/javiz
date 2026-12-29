@@ -1,0 +1,43 @@
+package javiz;
+
+import java.nio.file.Path;
+import java.util.*;
+import static javiz.Model.*;
+
+public class PatternTest {
+    private static final Map<String,String> expected=Map.ofEntries(
+        Map.entry("Abstract Factory","Theme"),
+        Map.entry("Metoda wytwórcza","Dialog Theme"),
+        Map.entry("Builder","Form"),
+        Map.entry("Prototype","Address"),
+        Map.entry("Singleton","Settings Registry Options")
+    );
+
+    public static void main(String[] args) throws Exception {
+        Index index=new Analyzer().analyze(Path.of("test/fixtures/patterns"),false).index();
+        assert index.warnings().isEmpty();
+        for (var entry:expected.entrySet()) {
+            Set<String> found=new TreeSet<>();
+            for (Type t:index.types()) for (Finding f:t.patterns()) {
+                if (!f.kind().equals(entry.getKey())) continue;
+                found.add(t.name());
+                if (f.roles().isEmpty()) continue;
+                assert f.roles().size()==3 : f;
+                for (List<Evidence> role:f.roles()) {
+                    assert !role.isEmpty() : t.name()+" / "+f;
+                    for (Evidence e:role) {
+                        Type part=index.types().get(e.type());
+                        assert e.line()>=part.line() && e.line()<=part.end() : e;
+                        if(e.method()>=0) {
+                            Method m=part.methods().get(e.method());
+                            assert e.line()>=m.line() && e.line()<=m.end() : e;
+                        }
+                    }
+                }
+            }
+            assert found.equals(Set.of(entry.getValue().split(" "))) : entry+" wykryto "+found;
+        }
+        for (Type t:index.types()) if(t.name().startsWith("Fake")) assert t.patterns().isEmpty() : t.name()+t.patterns();
+        System.out.println("Katalog OK · "+expected.size()+" wzorców, role, źródła i przykłady negatywne");
+    }
+}

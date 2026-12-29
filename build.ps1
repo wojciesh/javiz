@@ -12,7 +12,8 @@ Invoke-JavizBuildTool javac (@('--release','21','-encoding','UTF-8','-d','out') 
 if ($Test) {
     $tests = @(Get-ChildItem 'test/javiz/*.java' -File | ForEach-Object { $_.FullName })
     Invoke-JavizBuildTool javac (@('--release','21','-encoding','UTF-8','-cp','out','-d','out/test') + $tests)
-    Invoke-JavizBuildTool java @('-ea','-cp','out;out/test','javiz.AnalyzerTest')
+    Invoke-JavizBuildTool java @('-ea','-cp','out/test;out','javiz.AnalyzerTest')
+    Invoke-JavizBuildTool java @('-ea','-cp','out/test;out','javiz.PatternTest')
 }
 if (!$Package) { return }
 $version = '1.5.0'
