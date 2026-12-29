@@ -1,0 +1,42 @@
+# Javiz
+
+2026-12-29 · Start. katalog javiz pusty, brak Git. Serena aktywna. JDK 25, Node 24, PowerShell 7.
+Cel — lokalny eksplorator Java/Spring Boot 3/4, wyłącznie odczyt. Wybór folderu → indeks AST → graf → źródła.
+Próba — <katalog projektu cn-mediaconnector>, 1245 plików Java przed filtrami. Bez zmian w projekcie wejściowym.
+Następne — indeks, nawigacja, testy, CHANGES.html.
+
+Etap 1 · Analyzer, Spring, Model gotowe. javac OK. Inspect na cn-mediaconnector — Boot 4.2.0, 1244 pliki, 1367 typów, 17 843 relacje, 0 ostrzeżeń. Następne — lokalny serwer, UI, testy.
+
+Etap 2 · Main.java — serwer 127.0.0.1, token sesji, snapshot, dialog Windows + Swing. order-service — demo Boot 3.4.3, 10 typów. npm run assets — lokalne fonty i ikony. Dalej UI.
+
+Etap 3 · UI w web/. Graf + minimapa, historia, katalog Spring, wzorce, hierarchia, architektura, przepływ, źródła, Ctrl K. Edge — widoki 1536×960, 1280×720 działają; poprawić nakładanie minimapy i klik przewodu. Dalej testy i wydanie.
+
+Etap 4 · Edge OK na demo + cn-mediaconnector. Windows — zastąpiono PowerShell programem FolderPicker.cs (IFileDialog). Test paczki, wybór cn-mediaconnector przez okno Windows → HTTP 200, 1244/1367/17843. Przed finałem uporządkować build, testy regresji, CHANGES.html.
+
+Finał · 2026-12-29. build\Javiz\Javiz.exe + runtime, build\Javiz-Windows-x64.zip, build\Javiz.png. Skrót Javiz - cn-mediaconnector.lnk przetestowany — Brave otworzył projekt. Git przykładu czysty. CHANGES.html gotowy.
+Regresja — .\build.ps1 -Test -Package, npm ci, $env:JAVIZ_EXE='.\build\Javiz\Javiz.exe'; node test/browser.mjs '<katalog projektu cn-mediaconnector>'. Edge OK. Kolejne paczki build\<czas>\Javiz. Pliki robocze i prototypy w out/ poza wydaniem.
+Granice — statyczny javac, typy/importy/liczba argumentów, bez pełnego wiązania, refleksji i danych wykonania. Wzorce heurystyczne. Testy domyślnie ukryte. Własne pliki analizatora src/javiz, interfejs web, selektor tools/FolderPicker.cs.
+
+2026-12-29 · v1.1 start. Cel — mapa mikroserwisów + graf całego wywołania od endpointu przez granice usług. Stan v1.0 działa, zachować proces. Dalej diagnostyka protokołów na danych wejściowych, indeks, widok, testy, wydanie.
+
+v1.1 · SystemIndex + RemoteCalls, konfiguracja YAML/properties, kontrakty kontrolerów, HTTP i kanały zdarzeń. Test cn-mediaconnector — 6 usług, 52 endpointy, 2 kierunki asset ↔ config. 8 nierozstrzygniętych klientów HTTP. Następne — graf, wybór endpointu, testy.
+
+v1.1 · System + network.js gotowe. Cały graf bez limitu głębokości, warianty interfejsów, filtr tras, skoki do źródeł. Edge cn-mediaconnector obie strony HTTP OK (test/system.mjs). Dalej testy wielu przeskoków, pętli, komunikatów i wersja Windows.
+
+v1.1 · Wydanie build\1.1.0\Javiz\Javiz.exe. Testy pakietu — AnalyzerTest, browser.mjs (regresja + 4 usługi, cykl HTTP/Kafka, trasa niejednoznaczna), system.mjs (52 endpointy, 7 z przejściem). CHANGES.html zaktualizowany. Dalej ZIP i skrót.
+
+v1.1 finał · build\1.1.0\Javiz-Windows-x64.zip zweryfikowany; System.png, Trace.png obok. Skrót w katalogu głównym wskazuje v1.1, uruchomiony z cn-mediaconnector. Git przykładu czysty. v1.0 zachowana (aktywna). Regresja pakietu — $env:JAVIZ_EXE="$PWD\build\1.1.0\Javiz\Javiz.exe"; node test/browser.mjs <katalog>; node test/system.mjs <katalog>. Statycznie 2 kierunki HTTP asset ↔ config, 8 celów nieustalonych. Bez śledzenia runtime.
+
+2026-12-29 · v1.2 start. Cel — od endpointu przez uporządkowaną logikę biznesową do odpowiedzi. Domyślna ścieżka sukcesu, zachować dostęp do grafu i źródeł. Dalej analiza AST, diagram, testy, wydanie.
+
+v1.2 · FlowPlan.java + powiązanie wystąpień w Analyzer. Kolejność obliczeń, warunki, pętle, try/finally, odpowiedź, opisy JavaDoc i OpenAPI. build.ps1 -Test OK. cn-mediaconnector 1679 metod produkcyjnych. Dalej interpreter scenariusza + UI.
+
+1.2.0 UI gotowy. web/scenario.js interpretuje program, web/journey.js rysuje pionowy przebieg, web/system.js i app.js podpinają nawigację. Start cn-mediaconnector GET /api/v1/locators/layers, 11 kroków biznesowych. Do weryfikacji warianty, statusy, regresje, pakiet.
+
+v1.2 · status map(...).orElseGet(...) rozróżnia HTTP 200/204. Edge dev 52/52 przepływy + grafy OK. Sprawdzone zmiany cache, powrotu HTTP, reset, kod. Demo i test 5 usług OK. Dalej reguły iteracji, test kolejności instrukcji, pakiet.
+
+v1.2 · dodane reguły iteracji, żądanie z trasą, nagłówki przed HTTP, testy kolejności, statusów, @Async i finally. build.ps1 -Test -Package OK. EXE build\1.2.0\Javiz\Javiz.exe — test/system.mjs + test/browser.mjs Edge OK. 52 endpointy, 6 usług, GET locators/layers 12 kroków, 6 reguł. Dalej CHANGES, ZIP, skrót.
+
+v1.2 finał · CHANGES.html OK (6 odsyłaczy, 5 sekcji TTS). ZIP build\1.2.0\Javiz-Windows-x64.zip zweryfikowany, obok Journey.png, Response.png, Variants.png, Rules.png. Skrót Javiz - cn-mediaconnector.lnk → 1.2.0, uruchomiony. Starsze wydania zachowane. Git przykładu czysty. Analiza statyczna, wybory heurystyczne, jedna iteracja, limit 1800 wejść/100 poziomów. 8 nieustalonych celów HTTP w całym przykładzie. Testy jak v1.1 z JAVIZ_EXE wersji 1.2.0.
+
+Publikacja · pusty origin wojciesh/javiz. Najpierw v1.2 main, potem dev — warunki, rozwijane gałęzie, okno wyboru folderu, DPI. Skróty lokalne poza repo.

@@ -1,0 +1,335 @@
+package javiz;
+
+import com.sun.source.tree.*;
+import com.sun.source.util.TreeScanner;
+import java.util.*;
+import java.util.function.ToIntFunction;
+import java.util.regex.*;
+import static javiz.Model.*;
+
+/** Uporządkowany zapis instrukcji. Pojedyncze wystąpienia wywołania zachowują własne miejsce w programie. */
+final class FlowPlan {
+    record Program(List<Procedure> methods,List<Target> targets) {}
+    record Target(int type,int method) {}
+    record Procedure(int type,int method,int line,String summary,String input,String status,List<Op> body) {}
+    record Op(String kind,int line,String text,int site,List<Arm> arms) {}
+    record Arm(String label,List<Op> body) {}
+
+    private final List<Procedure> methods=new ArrayList<>();
+    private final Map<Integer,Integer> references=new HashMap<>();
+    private final List<Target> targets=new ArrayList<>();
+    private static final Pattern CODE=Pattern.compile("(?:HttpStatus\\.|\\.status\\(|ResponseEntity\\.)([a-zA-Z_0-9]+)");
+    private static final Pattern REMOTE=Pattern.compile("uri|retrieve|exchange|exchangeToMono|exchangeToFlux|getForObject|getForEntity|postForEntity|postForObject|patchForObject|send|convertAndSend|sendAsync|get|put|post|patch|delete");
+    private static final Pattern RECEIVER=Pattern.compile("(?i).*(Client|Gateway|Service|Facade|Manager|Validator|Repository|Dao|Port|Publisher|Producer|Sender|Store|Adapter|Template|Operations|Resolver|Processor|Handler|Storage|Enricher|UseCase|Patcher|Policy|Calculator|Registry|Provider|Factory|Executor)(<.*>)?");
+
+    Program program(){return new Program(methods,targets);}
+    void bind(int reference,int type,int method) {
+        Integer site=references.get(reference);
+        if(site!=null)targets.set(site,new Target(type,method));
+    }
+    private int site(Integer ref){
+        if(ref==null)return -1;
+        return references.computeIfAbsent(ref,k->{targets.add(null);return targets.size()-1;});
+    }
+    private static String shortText(String s,int max) {
+        String one=s.replaceAll("\\s+"," ").strip();
+        return one.length()<=max?one:one.substring(0,max-1)+"…";
+    }
+    private static String code(String value) {
+        String v=Spring.simple(value).replace("_","").toLowerCase(Locale.ROOT);
+        if(v.matches("[1-5]\\d\\d"))return v;
+        return switch(v){
+            case "ok" -> "200";
+            case "created" -> "201";
+            case "accepted" -> "202";
+            case "nocontent" -> "204";
+            case "partialcontent" -> "206";
+            case "badrequest" -> "400";
+            case "unauthorized" -> "401";
+            case "forbidden" -> "403";
+            case "notfound" -> "404";
+            case "conflict" -> "409";
+            case "unprocessableentity","unprocessablecontent" -> "422";
+            case "internalservererror" -> "500";
+            case "serviceunavailable" -> "503";
+            default -> "";
+        };
+    }
+    private static String status(Tree tree) {
+        if(tree==null)return "";
+        String text=tree.toString();
+        if(text.contains("ResponseEntity::ok"))return "200";
+        Matcher variable=Pattern.compile("ResponseEntity\\.status\\((\\w+)\\)").matcher(text);
+        if(variable.find()&&!variable.group(1).matches("[0-9]+"))return "@"+variable.group(1);
+        Matcher match=CODE.matcher(text);
+        while(match.find()){
+            String value=code(match.group(1));
+            if(!value.isEmpty())return value;
+        }
+        return "";
+    }
+    private static String summary(MethodTree method,String src,int start) {
+        for(AnnotationTree a:method.getModifiers().getAnnotations())if(SystemIndex.ann(a).equals("Operation")){
+            String s=SystemIndex.value(a,"summary");
+            if(s.contains(" ")&&!s.contains("\""))return shortText(s,155);
+        }
+        if(start<1)return "";
+        String head=src.substring(Math.max(0,start-3500),start).stripTrailing();
+        if(!head.endsWith("*/"))return "";
+        int at=head.lastIndexOf("/**");
+        if(at<0||head.indexOf("*/",at)!=head.length()-2)return "";
+        String sentence=head.substring(at+3,head.length()-2).replaceAll("(?m)^\\s*\\*\\s?"," ")
+                .replaceAll("\\{@(?:link|code|literal)\\s+([^}]+)}","$1").replaceAll("<[^>]+>"," ")
+                .split("(?<=\\.)\\s+|\\s+@|\\n\\s*\\n",2)[0].strip();
+        if(sentence.startsWith("@")||!sentence.contains(" ")||sentence.length()>180)return "";
+        return shortText(sentence,150);
+    }
+    void read(Type type,int mi,MethodTree method,ToIntFunction<Tree> line,Map<Tree,Integer> sites,
+              Map<String,String> fields,String src,int start){
+        String status="",input="";
+        for(AnnotationTree a:method.getModifiers().getAnnotations())
+            if(SystemIndex.ann(a).equals("ResponseStatus"))status=code(SystemIndex.value(a,"value","code"));
+        for(VariableTree p:method.getParameters()){
+            List<String> annotations=Spring.annotations(p.getModifiers());
+            if(annotations.contains("RequestBody")||annotations.contains("RequestPart")||annotations.contains("ModelAttribute"))
+                input+=(input.isEmpty()?"":", ")+p.getType();
+        }
+        int declaration=line.applyAsInt(method.getReturnType()==null?method:method.getReturnType());
+        List<Op> body=new ArrayList<>();
+        new Scan(line,sites,fields).scan(method.getBody(),body);
+        methods.add(new Procedure(type.id(),mi,declaration,summary(method,src,start),input,status,body));
+    }
+
+    private final class Scan extends TreeScanner<Void,List<Op>> {
+        private final ToIntFunction<Tree> position;
+        private final Map<Tree,Integer> sites;
+        private final Map<String,String> fields;
+        Scan(ToIntFunction<Tree> line,Map<Tree,Integer> sites,Map<String,String> fields){
+            this.position=line;
+            this.sites=sites;
+            this.fields=fields;
+        }
+        private int line(Tree t){return position.applyAsInt(t);}
+        private Op step(String kind,Tree t,String text,Arm... arms){
+            return new Op(kind,line(t),text,-1,List.of(arms));
+        }
+        private List<Op> collect(Tree tree){
+            List<Op> ops=new ArrayList<>();
+            scan(tree,ops);
+            return ops;
+        }
+        private boolean fails(List<Op> ops) {
+            if(ops.isEmpty())return false;
+            Op end=ops.getLast();
+            return end.kind().equals("fail")||end.kind().equals("skip")||
+                    end.kind().equals("return")&&end.text().matches("[45]..");
+        }
+        private boolean exits(List<Op> ops) {
+            return !ops.isEmpty()&&ops.getLast().kind().equals("return");
+        }
+        private void choice(Tree condition,List<Op> yes,List<Op> no,List<Op> ops){
+            String test=shortText(condition.toString(),320);
+            if(fails(yes)||fails(no)){
+                ops.add(new Op("guard",line(condition),test,fails(yes)?0:1,List.of()));
+                if(fails(yes)&&fails(no))ops.add(step("fail",condition,""));
+                else ops.addAll(fails(yes)?no:yes);
+                return;
+            }
+            if(yes.isEmpty()&&no.isEmpty())return;
+            boolean preferNo=exits(yes)&&!exits(no)||test.matches("(?i).*(isEmpty\\(|isNull\\(|== null|\\.isBlank\\(|invalid|fallback|failed|failure|error|rejection).*")&& !test.contains("!");
+            if(test.matches("(?i).*(ALLOWED|isValid\\(|isSuccess\\(|authorized).*")&&!test.contains("!"))preferNo=false;
+            ops.add(new Op("if",line(condition),test,preferNo?1:0,List.of(new Arm("Tak",yes),new Arm("Nie",no))));
+        }
+        @Override public Void visitClass(ClassTree t,List<Op> ops){return null;}
+        @Override public Void visitBlock(BlockTree t,List<Op> ops) {
+            int start=ops.size();
+            scan(t.getStatements(),ops);
+            // Jeżeli ciąg dalszy zawsze kończy się błędem, wybierz wcześniejszy poprawny zwrot.
+            if(ops.size()>start&&fails(ops)){
+                for(int i=ops.size()-2;i>=start;i--){
+                    Op condition=ops.get(i);
+                    if(!condition.kind().equals("if"))continue;
+                    int arm=exits(condition.arms().getFirst().body())?0:exits(condition.arms().getLast().body())?1:-1;
+                    if(arm>=0){
+                        ops.set(i,new Op("if",condition.line(),condition.text(),arm,condition.arms()));
+                        break;
+                    }
+                }
+            }
+            return null;
+        }
+        @Override public Void visitVariable(VariableTree t,List<Op> ops){
+            if(t.getInitializer() instanceof ConditionalExpressionTree ternary){
+                String yes=status(ternary.getTrueExpression()),no=status(ternary.getFalseExpression());
+                if(!yes.isEmpty()&&!no.isEmpty()){
+                    scan(ternary.getCondition(),ops);
+                    String variable=t.getName().toString();
+                    ops.add(new Op("if",line(t),shortText(ternary.getCondition().toString(),110),yes.matches("[45]..")?1:0,List.of(
+                        new Arm("Tak · "+yes,List.of(step("status",t,variable+"="+yes))),
+                        new Arm("Nie · "+no,List.of(step("status",t,variable+"="+no))))));
+                    return null;
+                }
+            }
+            return super.visitVariable(t,ops);
+        }
+        @Override public Void visitIf(IfTree t,List<Op> ops) {
+            List<Op> yes=collect(t.getThenStatement()),no=collect(t.getElseStatement());
+            // Jeżeli dowolny człon alternatywy odrzuca element, na ścieżce sukcesu
+            // sprawdzamy wszystkie człony. Analogicznie dla wymaganej koniunkcji.
+            if(fails(yes)||fails(no))required(t.getCondition(),fails(no),ops);
+            else scan(t.getCondition(),ops);
+            choice(t.getCondition(),yes,no,ops);
+            return null;
+        }
+        private void required(ExpressionTree expression,boolean expected,List<Op> ops){
+            if(expression instanceof ParenthesizedTree group)required(group.getExpression(),expected,ops);
+            else if(expression instanceof UnaryTree unary && unary.getKind()==Tree.Kind.LOGICAL_COMPLEMENT)
+                required(unary.getExpression(),!expected,ops);
+            else if(expression instanceof BinaryTree binary && expression.getKind()==
+                    (expected?Tree.Kind.CONDITIONAL_AND:Tree.Kind.CONDITIONAL_OR)){
+                required(binary.getLeftOperand(),expected,ops);
+                required(binary.getRightOperand(),expected,ops);
+            } else scan(expression,ops);
+        }
+        @Override public Void visitConditionalExpression(ConditionalExpressionTree t,List<Op> ops){
+            scan(t.getCondition(),ops);
+            choice(t.getCondition(),collect(t.getTrueExpression()),collect(t.getFalseExpression()),ops);
+            return null;
+        }
+        @Override public Void visitBinary(BinaryTree t,List<Op> ops) {
+            if(t.getKind()!=Tree.Kind.CONDITIONAL_AND&&t.getKind()!=Tree.Kind.CONDITIONAL_OR)return super.visitBinary(t,ops);
+            scan(t.getLeftOperand(),ops);
+            List<Op> right=collect(t.getRightOperand());
+            if(!right.isEmpty()){
+                boolean and=t.getKind()==Tree.Kind.CONDITIONAL_AND;
+                choice(t.getLeftOperand(),and?right:List.of(),and?List.of():right,ops);
+            }
+            return null;
+        }
+        private void branches(ExpressionTree expr,List<? extends CaseTree> cases,List<Op> ops){
+            scan(expr,ops);
+            List<Arm> arms=new ArrayList<>();
+            for(CaseTree part:cases){
+                List<Op> body=new ArrayList<>();
+                if(part.getBody()!=null)scan(part.getBody(),body);
+                else scan(part.getStatements(),body);
+                if(!fails(body))arms.add(new Arm(part.getExpressions().isEmpty()?"default":shortText(part.getExpressions().toString(),60),body));
+            }
+            if(arms.size()==1)ops.addAll(arms.getFirst().body());
+            else if(!arms.isEmpty())ops.add(new Op("switch",line(expr),shortText(expr.toString(),90),0,arms));
+        }
+        @Override public Void visitSwitch(SwitchTree t,List<Op> ops){branches(t.getExpression(),t.getCases(),ops);return null;}
+        @Override public Void visitSwitchExpression(SwitchExpressionTree t,List<Op> ops){branches(t.getExpression(),t.getCases(),ops);return null;}
+        @Override public Void visitTry(TryTree t,List<Op> ops){
+            scan(t.getResources(),ops);
+            List<Op> body=collect(t.getBlock());
+            if(t.getFinallyBlock()!=null)ops.add(step("try",t,"",new Arm("try",body),new Arm("finally",collect(t.getFinallyBlock()))));
+            else ops.addAll(body);
+            return null;
+        }
+        @Override public Void visitThrow(ThrowTree t,List<Op> ops){ops.add(step("fail",t,""));return null;}
+        @Override public Void visitContinue(ContinueTree t,List<Op> ops){ops.add(step("skip",t,""));return null;}
+        @Override public Void visitBreak(BreakTree t,List<Op> ops){ops.add(step("break",t,""));return null;}
+        @Override public Void visitReturn(ReturnTree t,List<Op> ops) {
+            returning(t.getExpression(),t,ops);
+            return null;
+        }
+        private void returning(ExpressionTree expression,Tree t,List<Op> ops) {
+            if(expression instanceof ConditionalExpressionTree ternary) {
+                scan(ternary.getCondition(),ops);
+                List<Op> yes=new ArrayList<>(),no=new ArrayList<>();
+                returning(ternary.getTrueExpression(),ternary.getTrueExpression(),yes);
+                returning(ternary.getFalseExpression(),ternary.getFalseExpression(),no);
+                choice(ternary.getCondition(),yes,no,ops);
+            } else if(expression instanceof MethodInvocationTree invocation
+                    && invocation.getMethodSelect() instanceof MemberSelectTree select
+                    && select.getIdentifier().contentEquals("orElseGet")
+                    && select.getExpression() instanceof MethodInvocationTree mapped
+                    && mapped.getMethodSelect() instanceof MemberSelectTree map
+                    && map.getIdentifier().contentEquals("map") && mapped.getArguments().size()==1
+                    && invocation.getArguments().size()==1 && invocation.getArguments().getFirst() instanceof LambdaExpressionTree fallback){
+                scan(map.getExpression(),ops);
+                ExpressionTree mapper=mapped.getArguments().getFirst();
+                List<Op> yes=new ArrayList<>(),no=new ArrayList<>();
+                if(mapper instanceof LambdaExpressionTree lambda)lambdaResult(lambda,yes);
+                else {
+                    scan(mapper,yes);
+                    yes.add(step("return",mapper,status(mapper)));
+                }
+                lambdaResult(fallback,no);
+                if(fails(no)||fails(yes))choice(map.getExpression(),yes,no,ops);
+                else ops.add(new Op("if",line(mapped),"Wartość jest dostępna",0,
+                        List.of(new Arm("Tak",yes),new Arm("Nie",no))));
+            } else {
+                scan(expression,ops);
+                ops.add(step("return",t,status(expression)));
+            }
+        }
+        private void lambdaResult(LambdaExpressionTree lambda,List<Op> ops){
+            if(lambda.getBody() instanceof ExpressionTree value)returning(value,value,ops);
+            else scan(lambda.getBody(),ops);
+        }
+        private void iteration(Tree t,Tree condition,List<Op> body,List<Op> ops){
+            if(!body.isEmpty())ops.add(step("loop",t,condition==null?"":shortText(condition.toString(),80),new Arm("Iteracja",body)));
+        }
+        @Override public Void visitEnhancedForLoop(EnhancedForLoopTree t,List<Op> ops){
+            scan(t.getExpression(),ops);iteration(t,t.getExpression(),collect(t.getStatement()),ops);return null;
+        }
+        @Override public Void visitForLoop(ForLoopTree t,List<Op> ops){
+            scan(t.getInitializer(),ops);scan(t.getCondition(),ops);
+            List<Op> body=collect(t.getStatement());scan(t.getUpdate(),body);
+            iteration(t,t.getCondition(),body,ops);return null;
+        }
+        @Override public Void visitWhileLoop(WhileLoopTree t,List<Op> ops){
+            scan(t.getCondition(),ops);iteration(t,t.getCondition(),collect(t.getStatement()),ops);return null;
+        }
+        @Override public Void visitDoWhileLoop(DoWhileLoopTree t,List<Op> ops){
+            List<Op> body=collect(t.getStatement());scan(t.getCondition(),body);
+            iteration(t,t.getCondition(),body,ops);return null;
+        }
+        @Override public Void visitNewClass(NewClassTree t,List<Op> ops){
+            scan(t.getEnclosingExpression(),ops);scan(t.getArguments(),ops);
+            if(sites.containsKey(t))ops.add(new Op("new",line(t),t.getIdentifier().toString(),site(sites.get(t)),List.of()));
+            return null;
+        }
+        @Override public Void visitMemberReference(MemberReferenceTree t,List<Op> ops) {
+            if(sites.containsKey(t))ops.add(new Op("invoke",line(t),t.getName().toString(),site(sites.get(t)),List.of()));
+            return null;
+        }
+        @Override public Void visitLambdaExpression(LambdaExpressionTree t,List<Op> ops){
+            ops.add(step("callback",t,"lambda",new Arm("Funkcja",collect(t.getBody()))));
+            return null;
+        }
+        @Override public Void visitMethodInvocation(MethodInvocationTree t,List<Op> ops){
+            String receiver="",method;
+            if(t.getMethodSelect() instanceof MemberSelectTree select){
+                receiver=select.getExpression().toString().replaceFirst("^this\\.","");
+                method=select.getIdentifier().toString();
+                if(Set.of("log","logger","LOGGER","LOG").contains(receiver))return null;
+                // W Javie najpierw obliczany jest odbiorca i argumenty od lewej do prawej.
+                scan(select.getExpression(),ops);
+            } else method=t.getMethodSelect().toString();
+            List<Op> callbacks=new ArrayList<>();
+            for(ExpressionTree arg:t.getArguments()){
+                if(arg instanceof LambdaExpressionTree lambda)scan(lambda.getBody(),callbacks);
+                else if(arg instanceof MemberReferenceTree)scan(arg,callbacks);
+                else scan(arg,ops);
+            }
+            String field=fields.getOrDefault(receiver,"");
+            String kind=RECEIVER.matcher(field).matches()?"external":"invoke";
+            String text=kind.equals("external")?field.split("<",2)[0]+"."+method:method;
+            if(sites.containsKey(t)||REMOTE.matcher(method).matches())
+                ops.add(new Op(kind,line(t),text,site(sites.get(t)),List.of()));
+            if(!callbacks.isEmpty()&&!Set.of("orElseThrow","exceptionally","onErrorResume","onErrorMap","doOnError","onStatus").contains(method)) {
+                if(Set.of("orElseGet","or","switchIfEmpty").contains(method)){
+                    ops.add(new Op("if",line(t),"Wartość jest dostępna",0,List.of(new Arm("Tak",List.of()),new Arm("Nie",callbacks))));
+                } else {
+                    String k=method.endsWith("Async")||Set.of("execute","submit","subscribe","startVirtualThread").contains(method)?"async":
+                            Set.of("forEach","forEachOrdered").contains(method)?"loop":"callback";
+                    ops.add(step(k,t,method,new Arm("Funkcja",callbacks)));
+                }
+            }
+            return null;
+        }
+    }
+}

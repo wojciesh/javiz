@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Javiz</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header id="top"></header>
+  <main>
+    <aside id="sidebar"></aside>
+    <section id="workspace">
+      <nav id="tabs"></nav>
+      <div id="surface">
+        <div id="canvas">
+          <div id="world"><svg id="edges"></svg><div id="nodes"></div></div>
+          <div id="controls"></div>
+          <div id="map"></div>
+        </div>
+        <div id="context"></div>
+        <div id="content" hidden></div>
+      </div>
+    </section>
+    <aside id="details" hidden></aside>
+  </main>
+  <footer id="status"></footer>
+  <div id="popup" hidden></div>
+  <dialog id="modal"></dialog>
+  <div id="notice" role="status" hidden></div>
+  <div id="loading"><img src="logo.svg" alt="" width="34"><span>Otwieranie projektu…</span></div>
+</body>
+</html>

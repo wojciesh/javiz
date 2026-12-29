@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Javiz — dziennik zmian</title>
+  <style>
+    /* Zmienne */
+    :root {
+      --bg: #0d1117; --surface: #161b22; --border: #30363d;
+      --text: #c9d1d9; --muted: #8b949e; --accent: #58a6ff;
+      --green: #3fb950; --red: #f85149; --yellow: #d29922;
+      --code-bg: #1f2428;
+    }
+    /* Reset i baza */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; line-height: 1.6; padding: 2rem 1.5rem; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    /* Typografia */
+    h1 { font-size: 1.6rem; color: var(--text); margin-bottom: .25rem; }
+    h2 { font-size: 1.15rem; color: var(--accent); margin: 2rem 0 .75rem; border-bottom: 1px solid var(--border); padding-bottom: .3rem; }
+    h3 { font-size: 1rem; color: var(--text); margin: 1.25rem 0 .4rem; }
+    p  { margin-bottom: .6rem; }
+    .muted { color: var(--muted); font-size: .85rem; }
+    /* Listy */
+    ul, ol { padding-left: 1.4rem; margin-bottom: .6rem; }
+    li { margin-bottom: .2rem; }
+    /* Kod */
+    code { background: var(--code-bg); padding: .1em .35em; border-radius: 3px; font-family: 'Consolas', monospace; font-size: .9em; }
+    pre  { background: var(--code-bg); border-left: 3px solid var(--accent); padding: .8rem 1rem; overflow-x: auto; margin-bottom: .8rem; border-radius: 0 4px 4px 0; }
+    pre code { background: none; padding: 0; }
+    /* Tabela */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: .9em; }
+    th { background: var(--surface); color: var(--accent); text-align: left; padding: .4rem .7rem; border: 1px solid var(--border); }
+    td { padding: .35rem .7rem; border: 1px solid var(--border); }
+    tr:nth-child(even) td { background: var(--surface); }
+    /* Linki */
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    /* Znaczniki zmian */
+    .added   { color: var(--green); }
+    .removed { color: var(--red); }
+    .changed { color: var(--yellow); }
+    /* Notatki */
+    .note { border-left: 3px solid var(--yellow); background: var(--surface); padding: .6rem 1rem; margin-bottom: .8rem; border-radius: 0 4px 4px 0; }
+    .warn { border-left: 3px solid var(--red);    background: var(--surface); padding: .6rem 1rem; margin-bottom: .8rem; border-radius: 0 4px 4px 0; }
+    /* Sekcja article (changelog) */
+    article { border: 1px solid var(--border); background: var(--surface); padding: 1rem 1.2rem; margin-bottom: 1rem; border-radius: 4px; }
+    article h3 { margin-top: 0; }
+    /* Odczyt sekcji */
+    .voice-control { display: flex; justify-content: flex-end; margin: -.45rem 0 .75rem; }
+    .speak-button { border: 1px solid var(--border); background: var(--surface); color: var(--accent); border-radius: 4px; padding: .3rem .55rem; font: inherit; font-size: .84rem; cursor: pointer; }
+    .speak-button:hover { text-decoration: underline; }
+    .speak-button[aria-pressed="true"] { border-color: var(--green); color: var(--green); }
+    .speak-button:disabled { color: var(--muted); cursor: not-allowed; opacity: .8; }
+    @media (max-width: 900px) { .voice-control { justify-content: flex-start; margin-top: -.25rem; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Javiz</h1>
+    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.2.0 · 29 grudnia 2026</p>
+  </header>
+
+  <section>
+    <h2>Wydania</h2>
+    <article>
+      <h3>2026-12-29 — <span class="changed">Javiz 1.2.0 · od żądania do odpowiedzi</span></h3>
+      <ul>
+        <li><span class="changed">Po wyborze endpointu</span> otwiera się pionowy diagram jednej ścieżki sukcesu. Kolejne kroki pokazują, w jakiej kolejności metody zaczynają pracę, gdzie następuje wywołanie innego serwisu i z jakim wynikiem sterowanie wraca do wywołującego.</li>
+        <li><span class="added">Logika biznesowa</span> wyróżnia m.in. walidację, odczyt, obliczenia i zapis. Opisy pochodzą z Javadoc i adnotacji OpenAPI. Widok <strong>Szczegóły</strong> pokazuje także rozpoznane operacje pomocnicze i warunki.</li>
+        <li><span class="added">Warianty</span> pozwalają wybrać gałąź warunku lub implementację interfejsu. Panel <strong>Przebieg</strong> umożliwia przejście do wybranego kroku, jego kodu lub odpowiedzi HTTP.</li>
+        <li>Indeks rozróżnia powtórne wywołania, również w jednej linii. Uwzględnia obliczenia argumentów, wcześniejsze zwroty, bloki <code>finally</code> i jedną iterację pętli. Wysłanie komunikatu i zlecenie pracy asynchronicznej są oznaczone w miejscu wywołania.</li>
+        <li>Zakładka <strong>System</strong> nadal pokazuje wszystkie usługi. Przycisk <strong>Graf</strong> przy wybranym endpoincie otwiera widok wszystkich rozpoznanych gałęzi.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>2026-12-29 — <span class="changed">Javiz 1.1.0 · mapa systemu i graf wywołań od endpointu</span></h3>
+      <ul>
+        <li><span class="added">Dodano</span> zakładkę <strong>System</strong>. Po wczytaniu projektu z kilkoma usługami otwiera się mapa z kierunkami komunikacji i liczbą endpointów każdego serwisu.</li>
+        <li>Wybór endpointu rozwija osiągalne metody na jednym grafie. Graf obejmuje wywołania lokalne, możliwe implementacje interfejsów oraz powiązane usługi. Powtórne wywołanie tej samej metody prowadzi do istniejącej karty.</li>
+        <li>Analizator rozpoznaje typowe wywołania klientów Spring HTTP, w tym Feign, RestClient, WebClient i RestTemplate. Dopasowuje też nadawców oraz odbiorców wiadomości po nazwie kanału, m.in. dla Kafki.</li>
+        <li><span class="changed">Poprawiono</span> odczyt tras zapisanych w stałych, na interfejsach kontrolerów i w tablicach adnotacji. Przy dopasowaniu usług wykorzystywane są też lokalne pliki konfiguracyjne YAML i properties.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>2026-12-29 — <span class="changed">Javiz 1.0.0 · pierwsza wersja eksploratora</span></h3>
+      <ul>
+        <li><span class="added">Dodano</span> wybór katalogu w systemowym oknie Windows, lokalny indeks składni Java i podgląd pełnych źródeł w trybie odczytu.</li>
+        <li>Graf pokazuje kierunek wywołań między metodami. Przeciąganie kart, minimapa, powiększenie, historia nawigacji i filtry ułatwiają pracę na dużych projektach.</li>
+        <li>Widoki architektury i hierarchii pokazują moduły, pakiety, dziedziczenie, implementacje, typy zagnieżdżone i relacje przez pola.</li>
+        <li>Katalog Spring i Java grupuje endpointy HTTP, harmonogramy, wyrażenia cron, zdarzenia, zadania asynchroniczne, wykonawców i transakcje.</li>
+        <li>Analizator wskazuje m.in. architekturę warstwową, porty i adaptery oraz wzorce Builder, Strategy, Observer i Repository. Przy każdej sugestii podaje przesłanki.</li>
+        <li><span class="changed">Ujednolicono</span> ukrywanie prostych akcesorów, konstruktorów przypisujących pola i części kodu Lomboka. Pełny tekst pliku pozostaje dostępny.</li>
+      </ul>
+    </article>
+  </section>
+  <section>
+    <h2>Pierwsze uruchomienie</h2>
+    <ol>
+      <li>Uruchom <code>build\1.2.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>. Skrót <code>Javiz - cn-mediaconnector.lnk</code> od razu ładuje projekt z sześcioma usługami.</li>
+      <li>Kliknij <strong>Otwórz projekt</strong> i wybierz katalog nadrzędny modułów. Analizator pomija m.in. <code>target</code>, <code>build</code>, <code>out</code> i katalogi narzędzi. Oczekuje plików Java w UTF-8. Testy można włączyć w filtrach.</li>
+      <li>Jeżeli projekt zawiera endpointy, Javiz otworzy <strong>Przepływ</strong>. Pierwszeństwo ma endpoint z wykrytym przejściem do innego serwisu. Wyszukaj inną trasę w panelu po lewej.</li>
+      <li>Wyszukaj symbol lub fragment źródła przez <code>Ctrl K</code>. W widoku <strong>Zależności</strong> wybierz klasę w drzewie, aby zmienić centrum grafu. Kliknięcie metody otworzy szczegóły. Kliknięcie przewodu pokaże źródło relacji. Wróć skrótem <code>Alt ←</code>.</li>
+      <li>Po zmianach w plikach użyj odświeżania obok nagłówka <strong>Pakiety</strong>. Po zamknięciu kart lokalny serwer kończy pracę po około trzech minutach bezczynności.</li>
+    </ol>
+    <div class="note">Analiza statyczna nie uruchamia projektu ani procesorów adnotacji. Wykryte powiązania mogą być niepełne przy refleksji, przeciążeniach, złożonych łańcuchach wywołań i wyborze beanów w trakcie działania. Deklaracje wątków i harmonogramów nie pokazują bieżącego stanu procesu.</div>
+  </section>
+  <section>
+    <h2>Jak czytać diagram przepływu</h2>
+    <ol>
+      <li>W projekcie <code>cn-mediaconnector</code> wybierz <code>GET /api/v1/locators/layers</code>. <a href="build/1.2.0/Journey.png">Początek diagramu</a> pokazuje kontroler, obliczenie efektywnych warstw i wywołanie <code>config-service</code>.</li>
+      <li>Kliknij <strong>HTTP 200</strong> nad diagramem, aby przejść do <a href="build/1.2.0/Response.png">odpowiedzi końcowej</a>. Krok sprawdzania elementu otwiera <a href="build/1.2.0/Rules.png">sześć warunków pętli</a>. Numer wiersza prowadzi do kodu źródłowego.</li>
+      <li>W panelu <strong>Warianty</strong> zmień <code>nonNull(cached)</code> na <strong>Tak</strong>. <a href="build/1.2.0/Variants.png">Przebieg z trafieniem w cache</a> pomija połączenie z <code>config-service</code>. Przycisk <strong>Przywróć domyślne</strong> cofa wybory dla bieżącego endpointu.</li>
+    </ol>
+    <div class="note">Diagram przedstawia przewidywany przebieg. Aplikacja wybiera prawdopodobne gałęzie i pomija obsługę wyjątków. Nie wylicza wartości zmiennych ani spójności wszystkich wyborów. Zatrzymuje rozwijanie rekurencji i oznacza przekroczenie limitu analizy. Kolejność operacji reaktywnych lub równoległych może zależeć od wykonania programu.</div>
+  </section>
+  <section>
+    <h2>Śledzenie wywołań w systemie</h2>
+    <ol>
+      <li>Otwórz zakładkę <strong>System</strong>. Kliknięcie serwisu rozwija listę endpointów. Kliknięcie strzałki między usługami pokazuje obie strony połączenia, ich kod oraz listę endpointów, z których można dojść do tego wywołania.</li>
+      <li>Wybierz <code>GET /api/v1/locators/layers</code> i kliknij <strong>Graf</strong>. Widok <strong>Cały graf</strong> zawiera wszystkie rozpoznane odgałęzienia. Przeciągaj tło, zmieniaj skalę kółkiem myszy lub naciśnij <code>F</code>, aby zmieścić wszystkie karty na ekranie.</li>
+      <li>Przełącz na <strong>Między serwisami</strong>. Zostaną drogi do wywołań zdalnych. Kliknij złoty przewód HTTP, aby zobaczyć przejście z <code>asset-service</code> do <code>config-service</code>. W przeciwnym kierunku działa <code>POST /api/v1/config/locator-layers/upload</code>.</li>
+      <li>Nazwa klasy otwiera szczegóły, wiersz metody przenosi do źródła. Linie przerywane sygnalizują możliwe implementacje lub dopasowania pośrednie. Nazwa usługi ze strzałką nad grafem ustawia widok przy wywołaniu zdalnym.</li>
+    </ol>
+    <div class="note">Wynik jest analizą statyczną. Każda usługa powinna mieć własny moduł lub katalog źródeł. Profil uruchomieniowy, routing bramy, adresy budowane dynamicznie oraz konfiguracja spoza katalogu mogą zmienić rzeczywisty przebieg. Panel „Nieustalone cele” zawiera miejsca wywołań, których nie udało się powiązać jednoznacznie z metodą w projekcie.</div>
+  </section>
+  <section>
+    <h2>Weryfikacja wydania</h2>
+    <p>W wersji 1.2.0 przetestowano w Edge otwarcie diagramu i grafu każdego z 52 endpointów projektu <code>cn-mediaconnector</code>. Siedem endpointów prowadzi do dwóch rozpoznanych połączeń HTTP pomiędzy usługami. Osiem miejsc wywołań pozostało bez rozpoznanego celu. Sprawdzono zmianę ścieżki po trafieniu w cache oraz odpowiedzi HTTP 200 i 204.</p>
+    <p>Na osobnych przykładach sprawdzono kolejność wywołań zagnieżdżonych i powtórzonych, status 201, wcześniejszy zwrot, pominięcie obsługi wyjątków, wykonanie <code>finally</code>, granice zadań asynchronicznych, komunikację przez Kafkę, rekurencję i niejednoznaczne trasy.</p>
+    <table>
+      <thead><tr><th>Projekt</th><th>Spring Boot</th><th>Pliki Java</th><th>Typy</th><th>Relacje</th></tr></thead>
+      <tbody>
+        <tr><td>order-service</td><td>3.4.3</td><td>10</td><td>10</td><td>42</td></tr>
+        <tr><td>cn-mediaconnector</td><td>4.2.0</td><td>1244</td><td>1367</td><td>17 843</td></tr>
+      </tbody>
+    </table>
+    <p>Liczby obejmują testy i wszystkie rodzaje relacji w indeksie. W projektach testowych nie wykryto błędów składni. W Edge sprawdzono nawigację, wyszukiwanie, przejścia do źródeł, filtry i rozmieszczenie kart. Systemowy dialog Windows sprawdzono na projekcie <code>cn-mediaconnector</code>.</p>
+    <h3>Uruchomienie ze źródeł</h3>
+    <p>Plik <code>Javiz.cmd</code> wymaga JDK 21 lub nowszego. Opcjonalnym argumentem jest ścieżka do katalogu projektu. Wersję Windows zbudowano na JDK 25. Natywne okno korzysta z kompilatora C# wbudowanego w .NET Framework. Testy przeglądarkowe wymagają Node.js, npm i Edge.</p>
+    <pre><code>.\build.ps1 -Test -Package
+npm ci
+npm test</code></pre>
+    <p>Źródła aplikacji znajdują się w <code>src/javiz</code> i <code>web</code>. Lokalne zasoby można odtworzyć poleceniem <code>npm run assets</code>. Licencje dołączono w plikach <a href="web/Inter.LICENSE">Inter</a> oraz <a href="web/Lucide.LICENSE">Lucide</a>.</p>
+  </section>
+
+</div>
+<script>
+  (function () {
+    const supported = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+    const synth = supported ? window.speechSynthesis : null;
+    let activeButton = null;
+    let activeUtterance = null;
+
+    function resetButton(button) {
+      if (!button) return;
+      button.textContent = 'Czytaj sekcję';
+      button.setAttribute('aria-pressed', 'false');
+    }
+
+    function stopCurrent() {
+      if (synth) synth.cancel();
+      resetButton(activeButton);
+      activeButton = null;
+      activeUtterance = null;
+    }
+
+    function selectVoice() {
+      if (!synth) return null;
+      const voices = synth.getVoices();
+      return voices.find(voice => voice.lang.toLowerCase().startsWith('pl')) ||
+        voices.find(voice => voice.default) ||
+        voices[0] ||
+        null;
+    }
+
+    function getSectionText(section) {
+      const clone = section.cloneNode(true);
+      clone.querySelectorAll('.voice-control, script, style, button').forEach(element => element.remove());
+      return clone.innerText.replace(/\s+/g, ' ').trim();
+    }
+
+    function speakSection(button, section) {
+      if (!supported) return;
+      if (activeButton === button) {
+        stopCurrent();
+        return;
+      }
+
+      stopCurrent();
+      const text = getSectionText(section);
+      if (!text) return;
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voice = selectVoice();
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang;
+      } else {
+        utterance.lang = 'pl-PL';
+      }
+      utterance.rate = 1;
+      utterance.pitch = 1;
+
+      activeButton = button;
+      activeUtterance = utterance;
+      button.textContent = 'Zatrzymaj czytanie';
+      button.setAttribute('aria-pressed', 'true');
+
+      utterance.onend = function () {
+        if (activeUtterance === utterance) {
+          resetButton(activeButton);
+          activeButton = null;
+          activeUtterance = null;
+        }
+      };
+      utterance.onerror = utterance.onend;
+      synth.speak(utterance);
+    }
+
+    function addVoiceControls() {
+      document.querySelectorAll('section').forEach(function (section) {
+        const heading = Array.from(section.children).find(element => element.tagName === 'H2');
+        if (!heading || section.querySelector('.voice-control')) return;
+
+        const control = document.createElement('div');
+        control.className = 'voice-control';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'speak-button';
+        button.textContent = supported ? 'Czytaj sekcję' : 'Syntezator niedostępny';
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', 'Czytaj sekcję: ' + heading.textContent.trim());
+        button.title = supported ? 'Czytaj zawartość tej sekcji' : 'Ta przeglądarka nie udostępnia syntezatora mowy';
+        button.disabled = !supported;
+        button.addEventListener('click', function () {
+          speakSection(button, section);
+        });
+
+        control.appendChild(button);
+        heading.insertAdjacentElement('afterend', control);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', addVoiceControls);
+    } else {
+      addVoiceControls();
+    }
+
+    window.addEventListener('beforeunload', stopCurrent);
+  }());
+</script>
+</body>
+</html>
