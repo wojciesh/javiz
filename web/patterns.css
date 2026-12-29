@@ -57,6 +57,7 @@
 .p-stage[data-level="0"] .p-node strong{font-size:16px}
 .p-stage[data-level="0"] .p-hint{font:12px/1.5 Inter,sans-serif}
 .p-stage[data-level="0"] .p-cap{font-size:0}
+.p-stage[data-level="0"] .p-cap small{display:none}
 .p-stage[data-level="0"] .p-pager{display:none}
 .p-workspace:has(.p-stage[data-level="3"]){padding-block:12px}
 .p-workspace:has(.p-stage[data-level="3"]) .p-heading{display:none}

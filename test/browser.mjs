@@ -199,8 +199,14 @@ if(process.argv[2])await preview(process.argv[2],async(p,errors)=>{
   const status=await p.locator('#status').textContent()
   console.log(status)
   await act('mode:architecture')
-  await p.locator('.group button').first().click()
-  await p.waitForSelector('[data-act^="package:"]')
+  const firstGroup=p.locator('.group button').first()
+  const moduleMode=(await firstGroup.getAttribute('data-act')).startsWith('module:')
+  await firstGroup.click()
+  if(moduleMode)await p.waitForSelector('[data-act^="package:"]')
+  else {
+    await p.waitForSelector('dialog.finder[open]')
+    await p.keyboard.press('Escape')
+  }
   await act('mode:patterns')
   await p.waitForSelector('.p-node')
   await act('pList')

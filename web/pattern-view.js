@@ -10,7 +10,6 @@ const src=p=>'source:'+p.t.file+':'+p.line
 const icons={'Strategy':'git-fork','Porty i adaptery':'plug','Architektura warstwowa':'layers',
   'Warstwa aplikacyjna':'route','Observer':'radio','Repository':'database','Metoda wytwórcza':'box','Builder':'blocks'}
 const clamp=(x,low,high)=>Math.min(high,Math.max(low,x))
-const digits=n=>String(n).padStart(2,'0')
 const coord=n=>Math.round(n*10)/10
 
 export function patternView(project,tests,host){
@@ -129,14 +128,14 @@ export function patternView(project,tests,host){
     const item=slot.items[j]
     const selected=i===state.slot&&state.items[i]===j
     const p=item?.sites[state.items[i]===j?state.sites[i]:matchingSite(item,i)]
-    const title=slot.min>1?'Wariant '+(j+1):slot.title
+    const title=slot.min>1?(current.kind==='Facade'?'Komponent ':'Wariant ')+(j+1):slot.title
     const hint=!item?'Brak w indeksie':!level?slot.description:
       level>=2?place(p):item.note||''
     const label=!level?title:item?.name||title
     const tip=item?item.t.qualified+' · '+place(p):slot.description
     return `<button class="p-node ${!item?'missing':''} ${selected?'active':''}" data-act="pPick:${i}:${j}" title="${esc(tip)}" aria-pressed="${selected}">
       <span class="p-cap">${icon(item?slot.glyph:'circle-dashed',16)} ${esc(slot.title)}
-        <small>${item?digits(j+1):'?'}</small></span>
+        <small>${!item?'?':slot.items.length>1?(j+1)+'/'+slot.items.length:icon('circle-check',13)}</small></span>
       <strong>${identifier(label)}</strong>${hint?`<span class="p-hint">${identifier(hint)}</span>`:''}
     </button>`
   }
@@ -215,7 +214,8 @@ export function patternView(project,tests,host){
     root.innerHTML=header+`<div class="p-evidence" style="--ink:${colors[i]}">
         <div class="p-choices">${level===3?sites:items}</div><div class="p-info">${tools}${main}</div></div>`
     const selected=root.querySelector('.p-choices .on')
-    if(selected)selected.parentElement.scrollTop=selected.offsetTop-20
+    if(selected&&selected.offsetTop+selected.offsetHeight>selected.parentElement.clientHeight)
+      selected.parentElement.scrollTop=selected.offsetTop-9
     if(level===3)readCode(point,$('.p-source'))
   }
   async function readCode(point,panel){

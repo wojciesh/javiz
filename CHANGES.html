@@ -61,11 +61,18 @@
 
   <header>
     <h1>Javiz</h1>
-    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.3.0 · 29 grudnia 2026</p>
+    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.4.0 · 29 grudnia 2026</p>
   </header>
 
   <section>
     <h2>Wydania</h2>
+    <article>
+      <h3>2026-12-29 — <span class="changed">Javiz 1.4.0 · wzorce od schematu do kodu</span></h3>
+      <ul>
+        <li>Długie identyfikatory Java w widoku wzorców zawijają się na granicach słów. Przy największym zbliżeniu diagram zajmuje mniej miejsca, a pod nim pojawia się fragment źródła.</li>
+        <li><span class="added">Testy</span> obejmują zmianę skali, porównanie implementacji, przejście od zdarzenia do nadawcy, podgląd kodu i nawigację w projektach jedno- oraz wielomodułowych.</li>
+      </ul>
+    </article>
     <article>
       <h3>2026-12-29 — <span class="added">Interaktywny diagram wzorca</span></h3>
       <ul>
@@ -131,7 +138,7 @@
   <section>
     <h2>Pierwsze uruchomienie</h2>
     <ol>
-      <li>Po zbudowaniu paczki uruchom <code>build\1.3.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
+      <li>Po zbudowaniu paczki uruchom <code>build\1.4.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
       <li>Kliknij <strong>Otwórz projekt</strong> i wybierz katalog nadrzędny modułów. Analizator pomija m.in. <code>target</code>, <code>build</code>, <code>out</code> i katalogi narzędzi. Oczekuje plików Java w UTF-8. Testy można włączyć w filtrach.</li>
       <li>Jeżeli projekt zawiera endpointy, Javiz otworzy <strong>Przepływ</strong>. Pierwszeństwo ma endpoint z wykrytym przejściem do innego serwisu. Wyszukaj inną trasę w panelu po lewej.</li>
       <li>Wyszukaj symbol lub fragment źródła przez <code>Ctrl K</code>. W widoku <strong>Zależności</strong> wybierz klasę w drzewie, aby zmienić centrum grafu. Kliknięcie metody otworzy szczegóły. Kliknięcie przewodu pokaże źródło relacji. Wróć skrótem <code>Alt ←</code>.</li>
@@ -160,7 +167,18 @@
     <div class="note">Wynik jest analizą statyczną. Każda usługa powinna mieć własny moduł lub katalog źródeł. Profil uruchomieniowy, routing bramy, adresy budowane dynamicznie oraz konfiguracja spoza katalogu mogą zmienić rzeczywisty przebieg. Panel „Nieustalone cele” zawiera miejsca wywołań, których nie udało się powiązać jednoznacznie z metodą w projekcie.</div>
   </section>
   <section>
+    <h2>Porównywanie implementacji wzorca</h2>
+    <ol>
+      <li>Otwórz <strong>Wzorce</strong>. W projekcie pokazowym wybierz <code>OrderService</code>, aby zobaczyć architekturę warstwową. W projekcie <code>daletAssetIndexer</code> wyszukaj <code>AssetInfoValueStrategy</code>.</li>
+      <li>Oddal widok do poziomu <strong>Schemat</strong>. Strzałki pokazują, kto korzysta z kontraktu i kto go implementuje. Przerywany obrys oznacza brak dopasowania w widocznej części projektu.</li>
+      <li>Przybliż rolę implementacji. Na poziomie <strong>Klasy</strong> zobaczysz jej konkretne typy. Wybierz klasę pod diagramem. W widoku <strong>Metody</strong> kliknij operację, np. <code>resolve()</code>.</li>
+      <li>Na poziomie <strong>Kod</strong> zmieniaj implementacje strzałkami pod klockiem. Javiz wyszukuje tę samą nazwę operacji. Jeżeli nazwy się powtarzają, sprawdź sygnaturę. Kliknij numer wiersza, aby otworzyć cały plik.</li>
+    </ol>
+    <div class="note">Wynik 3/3 mówi, że dla każdej roli udało się wskazać kandydata. Analiza statyczna nie rozstrzyga, czy autor celowo użył danego wzorca ani która implementacja zostanie wybrana w czasie działania.</div>
+  </section>
+  <section>
     <h2>Weryfikacja wydania</h2>
+    <p>Bez plików testowych sprawdzono 86 diagramów w projekcie <code>daletAssetIndexer</code> i 111 w <code>cn-mediaconnector</code>. W pierwszym projekcie 20 spośród 29 kandydatów na wzorzec Strategy ma zidentyfikowanego klienta, kontrakt i co najmniej dwie implementacje.</p>
     <p>W wersji 1.3.0 przetestowano w Edge otwarcie diagramu i grafu każdego z 52 endpointów projektu <code>cn-mediaconnector</code>. Dla przepływów z rozgałęzieniami sprawdzono rozwinięcie pierwszej alternatywy. Osobne testy objęły kilka gałęzi naraz, zagnieżdżony warunek, niezależne zwijanie, zmianę ścieżki po trafieniu w cache oraz odpowiedzi HTTP 200, 204 i 400.</p>
     <p>W Windows przy skalowaniu 125% sprawdzono, czy systemowy dialog jest na pierwszym planie, czy ma właściwe okno nadrzędne i czy działa w trybie <code>PerMonitorV2</code>.</p>
     <p>Na osobnych przykładach sprawdzono kolejność wywołań zagnieżdżonych i powtórzonych, status 201, wcześniejszy zwrot, pominięcie obsługi wyjątków, wykonanie <code>finally</code>, granice zadań asynchronicznych, komunikację przez Kafkę, rekurencję i niejednoznaczne trasy.</p>
@@ -169,6 +187,7 @@
       <tbody>
         <tr><td>order-service</td><td>3.4.3</td><td>10</td><td>10</td><td>42</td></tr>
         <tr><td>cn-mediaconnector</td><td>4.2.0</td><td>1244</td><td>1367</td><td>17 843</td></tr>
+        <tr><td>com.cn.dam.daletAssetIndexer</td><td>4.2.0</td><td>2284</td><td>2385</td><td>45 356</td></tr>
       </tbody>
     </table>
     <p>Liczby obejmują testy i wszystkie rodzaje relacji w indeksie. W projektach testowych nie wykryto błędów składni. W Edge sprawdzono nawigację, wyszukiwanie, przejścia do źródeł, filtry i rozmieszczenie kart. Systemowy dialog Windows sprawdzono na projekcie <code>cn-mediaconnector</code>.</p>
@@ -177,6 +196,7 @@
     <pre><code>.\build.ps1 -Test -Package
 npm ci
 npm test</code></pre>
+    <p>Test diagramów można uruchomić dla wskazanych projektów poleceniem <code>node test/patterns.mjs "ścieżka do projektu" "ścieżka do drugiego projektu"</code>.</p>
     <p>Źródła aplikacji znajdują się w <code>src/javiz</code> i <code>web</code>. Lokalne zasoby można odtworzyć poleceniem <code>npm run assets</code>. Licencje dołączono w plikach <a href="web/Inter.LICENSE">Inter</a> oraz <a href="web/Lucide.LICENSE">Lucide</a>.</p>
   </section>
 
