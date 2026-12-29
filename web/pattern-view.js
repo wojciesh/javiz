@@ -1,4 +1,5 @@
 import {$,esc,icon,btn,mark,highlight} from './ui.js'
+import {connections} from './technology.js'
 import {patternIndex,shapes} from './patterns.js'
 
 const stages=['Schemat','Klasy','Metody','Kod']
@@ -14,6 +15,7 @@ const coord=n=>Math.round(n*10)/10
 
 export function patternView(project,tests,host){
   const entries=patternIndex(project,tests)
+  const stack=connections(project,tests)
   const kinds=[...new Set(entries.map(e=>e.kind))]
   const states=new Map(),library=Object.keys(shapes)
   let expanded=false
@@ -70,6 +72,16 @@ export function patternView(project,tests,host){
     }).join('')||'<p class="empty">Brak pasujących wzorców.</p>'
     root.scrollTop=scroll
   }
+  function technologyList(){
+    if(!stack.length)return ''
+    return `<section class="p-stack"><h3>Technologie w projekcie</h3>
+      <p>Ślady w nazwach klas, typach pól i adnotacjach. Rozwiń technologię, aby przejść do kodu.</p>
+      <div class="p-tiles">${stack.map(d=>`<details style="--ink:${d.color}">
+        <summary>${icon(d.glyph,16)} ${esc(d.name)} <small>${d.items.length}</small>${icon('chevron-down',14)}</summary>
+        <p>${esc(d.purpose)}</p><div>${d.items.map(p=>`<button data-act="${src(p)}" title="${esc(p.t.qualified+' · '+p.name)}">
+          ${identifier(p.t.name)}<small>L${p.line}</small></button>`).join('')}</div>
+      </details>`).join('')}</div></section>`
+  }
   function overview(content){
     const missing=library.filter(k=>!kinds.includes(k))
     const list=k=>entries.filter(e=>e.kind===k)
@@ -91,7 +103,7 @@ export function patternView(project,tests,host){
       <p>Te wzorce są w bibliotece Javiz. W wybranym zakresie plików nie znaleziono ich przykładów.</p>
       ${missing.map(k=>`<button data-act="pLearn:${library.indexOf(k)}">${icon(icons[k]||'shapes',17)}
         <span><strong>${esc(k)}</strong><small>${esc(shapes[k].purpose)}</small></span> Schemat ${icon('chevron-right',14)}</button>`).join('')}</details>`:''}
-      </div>`
+      ${technologyList()}</div>`
     const absent=$('.p-absent')
     if(absent)absent.ontoggle=()=>{expanded=absent.open}
   }

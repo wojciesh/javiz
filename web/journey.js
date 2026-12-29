@@ -1,4 +1,5 @@
 import {$,esc,icon,btn,role} from './ui.js'
+import {integration} from './technology.js'
 import {scenarios} from './scenario.js'
 
 const colors=['#58dfc2','#80b5ff','#b599ff','#f9b666','#fa96c6','#7dd9ee','#a7d879','#fb967b']
@@ -104,6 +105,11 @@ export function journeyView(project,network,dialog){
         result.tip=(prose?prose+'\n':'')+normal+' · L'+row.line
       }
     }
+    const tech=integration(row,t)
+    if(tech&&['external','call'].includes(row.kind)){
+      result.tech=tech
+      tint=tech.color;glyph=tech.glyph
+    }
     return {...result,label,glyph,tint,serviceName:engine.name(row.id),accent:color(row.service)}
   }
   function hint(arm){
@@ -195,7 +201,7 @@ export function journeyView(project,network,dialog){
     const hint=s.loop?'<span class="j-note" title="'+esc(s.loop)+'">'+icon('refresh-cw',12)+'1 iteracja</span>':s.note?'<span class="j-note">'+esc(s.note)+'</span>':''
     const number=special?icon(s.kind==='start'?'play':'check',14):String(i).padStart(2,'0')
     const visibleService=i===0||shown[i-1].service!==s.service||special||s.kind==='remote'||s.kind==='reply'
-    const stepHeader=`<span class="j-label">${esc(s.label)}</span>${visibleService?'<span class="j-service">'+esc(s.serviceName)+'</span>':''}${hint}`
+    const stepHeader=`<span class="j-label">${esc(s.label)}</span>${s.tech?'<span class="j-brand">'+esc(s.tech.name)+'</span>':''}${visibleService?'<span class="j-service">'+esc(s.serviceName)+'</span>':''}${hint}`
     const route=s.kind==='start'?`<span class="j-path">${verb(endpoint.verb)} <code>${esc(endpoint.path)}</code></span>`:''
     if(s.kind==='decision')return `<li class="j-step j-decision" id="step-${i}" data-index="${i}" style="--j:${s.tint}">
       <button class="j-number" data-act="sysStep:${i}" title="Krok ${i}">${number}</button>

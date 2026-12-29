@@ -21,6 +21,16 @@ for(const sample of process.argv.slice(2)){
       await capture('Condition')
     }
     await act('mode:patterns')
+    if(indexer||connector){
+      await capture('Catalog'+(indexer?'Indexer':'Connector'))
+      for(const tech of ['Consul',indexer?'Elasticsearch':'Redis']){
+        const box=p.locator('.p-stack details').filter({has:p.locator('summary').filter({hasText:tech})})
+        await box.locator('summary').click()
+        await box.locator('button').first().click()
+        await p.waitForSelector('.reader .here')
+        await p.keyboard.press('Escape')
+      }
+    }
     const kinds=await p.locator('.p-tile').count()
     const absent=await p.locator('.p-absent button').count()
     assert.equal(kinds+absent,Object.keys(shapes).length)

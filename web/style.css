@@ -392,6 +392,7 @@ dialog::backdrop{background:#05080ec2}
 .j-service,.j-note{display:inline-flex;align-items:center;gap:4px;color:var(--svc);font-size:11px}
 .j-service:before{content:'';width:5px;height:5px;border-radius:50%;background:var(--svc);margin-right:2px}
 .j-note{color:#a7b3c5}
+.j-brand{color:var(--j);background:color-mix(in srgb,var(--j) 11%,transparent);font-size:11px;font-weight:600;letter-spacing:0;border-radius:5px;padding:2px 6px}
 .j-main{font-weight:590;font-size:14px;color:#ecf0f7;letter-spacing:-.15px}
 .j-action code{font:12.5px/1.35 var(--mono);color:#a9b5c9}
 .j-input{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}

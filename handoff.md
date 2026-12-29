@@ -68,3 +68,5 @@ v1.5 · Wzorce drugie, przegląd 10 rodzajów, niewykryte tylko Schemat. Suwak i
 v1.5 · Historia 8 katalogów, menu projektu + ikona. Pamięć trwała przy GUI lub JAVIZ_HOME, headless bez zapisu domyślnie. Test recent.mjs OK, 422 celowe. Windows java.exe uszkadza część polskich znaków w argumentach CLI, historia UTF-8 OK.
 
 v1.5 · Graf endpointu usunięty z UI + network.trace. System i zależności zostają. Edge demo, 5 usług, system.mjs 52 endpointy w obu trybach OK. Dalej integracje i skrót biznesowy.
+
+v1.5 · technology.js, lista integracji z nawigacją i etykiety kroków, FlowPlan zna typy zmiennych i Redis. build -Test, Edge demo + 5 usług + 197 diagramów, Consul/Redis/ES → kod OK. Dalej projekcja kroków biznesowych.

@@ -349,9 +349,11 @@ final class FlowPlan {
                 else scan(arg,ops);
             }
             String field=fields.getOrDefault(receiver,"");
-            String kind=RECEIVER.matcher(field).matches()?"external":"invoke";
+            if (selectRedisOperations(receiver)) field=fields.get(receiver.substring(0,receiver.indexOf('.')));
+            String kind=RECEIVER.matcher(field).matches() || Set.of("EntityManager","Cache","ObjectMapper","JdbcClient").contains(field)
+                ? "external" : "invoke";
             String text=kind.equals("external")?field.split("<",2)[0]+"."+method:method;
-            if(sites.containsKey(t)||REMOTE.matcher(method).matches())
+            if(sites.containsKey(t)||REMOTE.matcher(method).matches()||kind.equals("external"))
                 ops.add(new Op(kind,line(t),text,site(sites.get(t)),List.of()));
             if(method.equals("orElseThrow")){
                 String error=t.getArguments().isEmpty()?"NoSuchElementException":shortText(t.getArguments().getFirst().toString(),160);
@@ -368,6 +370,12 @@ final class FlowPlan {
                 }
             }
             return null;
+        }
+
+        private boolean selectRedisOperations(String receiver) {
+            int dot=receiver.indexOf(".opsFor");
+            return dot>0 && fields.getOrDefault(receiver.substring(0,dot),"").contains("Redis")
+                && receiver.substring(dot).matches("\\.opsFor\\w+\\(\\)");
         }
     }
 }

@@ -204,7 +204,7 @@ final class Analyzer {
                     Body body=new Body(type,mi,vars,feats);
                     body.scan(m.getBody(),null);
                     if(!files.get(file).test())
-                        flow.read(type,mi,m,this::line,body.sites,fields,sources.get(file),(int)positions.getStartPosition(unit,m));
+                        flow.read(type,mi,m,this::line,body.sites,vars,sources.get(file),(int)positions.getStartPosition(unit,m));
                 } else if (member instanceof VariableTree v) {
                     new Body(type,-1,new HashMap<>(fields),type.features()).scan(v.getInitializer(),null);
                 } else if (member instanceof BlockTree) {

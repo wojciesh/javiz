@@ -160,3 +160,12 @@
 .p-study .p-node:disabled{opacity:1;cursor:default}
 .p-study .p-overview>div{padding:16px}
 .p-study .p-overview p{margin-top:8px}
+.p-stack{margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+.p-stack h3{margin:0;font-size:16px}
+.p-stack p{color:var(--muted);font-size:12px;line-height:1.55;margin:6px 0 14px}
+.p-stack details{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:0 14px}
+.p-stack summary{color:var(--ink);font-size:13px}
+.p-stack details div{max-height:230px;overflow:auto}
+.p-stack details button{display:block;position:relative;padding-right:56px;border-top:1px solid var(--border);font-size:12px}
+.p-stack small{color:var(--muted);font:11px var(--mono)}
+.p-stack button small{position:absolute;right:8px;top:10px}
