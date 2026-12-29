@@ -60,3 +60,7 @@ v1.4 · web/patterns.js — patternIndex(project, tests), 9 wzorców, 3 role na 
 v1.4 · web/pattern-view.js + patterns.css. Diagram SVG, boczny filtr, suwak/kółko, 4 skale, podgląd kodu, wybór implementacji. Katalog przez pList. Edge demo + browser.mjs cn-mediaconnector OK. Sprawdzone 1536 i 1280 daletAssetIndexer. Dalej test pełnego zestawu i wydanie.
 
 v1.4.0 finał · testy pakietu EXE w Edge OK. Wzorce bez testów 86 daletAssetIndexer + 111 cn-mediaconnector; test/patterns.mjs <katalog> [drugi katalog]. 52 przepływy i grafy OK. AssetMapper L67 sprawdzony. CHANGES.html 6 sekcji, 2 odsyłacze OK. ZIP i podglądy lokalne w build\1.4.0. Oba skróty → v1.4.0. Oba repo wejściowe czyste. Dopasowanie operacji po nazwie, rozróżnienie przeciążeń do sprawdzenia w kodzie.
+
+2026-12-30 · v1.5 dev od 68424d3. Cele — katalog wykrytych + schematy brakujących, menu, historia projektów, uproszczony przebieg z ikonami, integracje, usunąć Graf z przepływu. Testy oba projekty + demo. Osobne commity.
+
+v1.5 · Wzorce drugie, przegląd 10 rodzajów, niewykryte tylko Schemat. Suwak i wheel usunięte. Edge browser.mjs demo + 5 usług OK, patterns.mjs 86 + 111 OK. Dalej historia projektów.

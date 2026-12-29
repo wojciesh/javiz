@@ -1,5 +1,5 @@
 import {$,esc,icon,btn,mark,highlight} from './ui.js'
-import {patternIndex} from './patterns.js'
+import {patternIndex,shapes} from './patterns.js'
 
 const stages=['Schemat','Klasy','Metody','Kod']
 const colors=['#76b8ff','#bb9cff','#57dbb6']
@@ -15,25 +15,32 @@ const coord=n=>Math.round(n*10)/10
 export function patternView(project,tests,host){
   const entries=patternIndex(project,tests)
   const kinds=[...new Set(entries.map(e=>e.kind))]
-  const states=new Map()
+  const states=new Map(),library=Object.keys(shapes)
+  let expanded=false
   const observer=new ResizeObserver(wires)
   let current,state,level=1,term='',filter='',lastFile=-1,lines,stageEl
   function sidebar(query){
     const previous=$('#p-results')?.scrollTop||0
     current=entries.find(e=>e.id===query)
-    if(!current&&query!==''){
+    const study=String(query).startsWith('learn-')&&library[Number(query.slice(6))]
+    if(study){
+      const shape=shapes[study]
+      current={id:query,name:study,kind:study,study:true,...shape,
+        slots:shape.roles.map(([title,description,glyph,min=1])=>({title,description,glyph,min,items:[]}))}
+    }else if(!current&&query!==''){
       const hit=project.types.flatMap(t=>t.patterns.map(f=>({t,f})))[query]
       current=entries.find(e=>e.t===hit?.t&&e.kind===hit?.f.kind)
     }
-    current??=entries[0]
+    if(query!=='')current??=entries[0]
     if(current){
-      if(!states.has(current.id))states.set(current.id,{slot:1,items:[0,0,0],sites:[0,0,0],zoom:100})
+      if(!states.has(current.id))states.set(current.id,{slot:1,items:[0,0,0],sites:[0,0,0],zoom:current.study?0:100})
       state=states.get(current.id)
       level=Math.round(state.zoom/100)
-      if(!matches(current)){filter='';term=''}
+      if(!current.study&&!matches(current)){filter='';term=''}
     }
     $('#sidebar').innerHTML=`<div class="pane-title"><strong>Wzorce</strong><span class="spacer"></span>
       ${btn('pList','list','Katalog wszystkich wzorców')+btn('hideTree','panel-left','Ukryj panel')}</div>
+      <button class="p-home ${current?'':'on'}" data-act="mode:patterns">${icon('shapes',16)} Przegląd wzorców</button>
       <div class="p-find"><label>${icon('search',15)}<input type="search" id="p-search" placeholder="Szukaj wzorca lub klasy…" aria-label="Wyszukaj wśród ról i klas" value="${esc(term)}"></label>
       <select aria-label="Rodzaj wzorca" id="p-filter"><option value="">Wszystkie wzorce · ${entries.length}</option>
         ${kinds.map(k=>`<option value="${esc(k)}" ${filter===k?'selected':''}>${esc(k)} · ${entries.filter(e=>e.kind===k).length}</option>`).join('')}</select></div>
@@ -63,41 +70,49 @@ export function patternView(project,tests,host){
     }).join('')||'<p class="empty">Brak pasujących wzorców.</p>'
     root.scrollTop=scroll
   }
+  function overview(content){
+    const missing=library.filter(k=>!kinds.includes(k))
+    const list=k=>entries.filter(e=>e.kind===k)
+    const tiles=kinds.map(k=>{
+      const examples=list(k)
+      return `<section class="p-tile">
+        <button data-act="pOpen:${examples[0].id}"><span class="p-badge">${icon(icons[k]||'shapes',20)}</span>
+        <strong>${esc(k)}</strong>${icon('chevron-right',16)}</button>
+        <p>${esc(shapes[k].purpose)}</p>
+        <details><summary>${icon('list',15)} Wystąpienia · ${examples.length} ${icon('chevron-down',14)}</summary>
+        <div>${examples.map(e=>`<button data-act="pOpen:${e.id}" title="${esc(e.t.qualified)}">${identifier(e.name)}<small>${e.filled}/3</small></button>`).join('')}</div>
+        </details></section>`
+    }).join('')
+    content.innerHTML=`<div class="p-workspace p-overview-page">
+      <div class="p-heading"><div><h2>Wykryte wzorce · ${kinds.length}</h2><p>${entries.length} wystąpień w bieżącym zakresie plików. Wybierz wzorzec lub rozwiń listę klas.</p></div>
+      ${btn('pList','list','Katalog z uzasadnieniami','outline','Lista wystąpień')}</div>
+      <div class="p-tiles">${tiles}</div>
+      ${missing.length?`<details class="p-absent" ${expanded?'open':''}><summary>${icon('bookmark',16)} Niewykryte wzorce · ${missing.length} ${icon('chevron-down',15)}</summary>
+      <p>Te wzorce są w bibliotece Javiz. W wybranym zakresie plików nie znaleziono ich przykładów.</p>
+      ${missing.map(k=>`<button data-act="pLearn:${library.indexOf(k)}">${icon(icons[k]||'shapes',17)}
+        <span><strong>${esc(k)}</strong><small>${esc(shapes[k].purpose)}</small></span> Schemat ${icon('chevron-right',14)}</button>`).join('')}</details>`:''}
+      </div>`
+    const absent=$('.p-absent')
+    if(absent)absent.ontoggle=()=>{expanded=absent.open}
+  }
   function show(){
     detach()
     const content=$('#content')
-    if(!current){
-      content.innerHTML='<p class="empty">Brak rozpoznanych wzorców w wybranym zakresie plików.</p>'
-      return
-    }
+    if(!current)return overview(content)
     const ctx=$('#context')
     ctx.querySelector('.crumb').innerHTML=icon('shapes',16)+'<strong class="truncate">'+esc(current.kind)+'</strong>'
-    ctx.insertAdjacentHTML('beforeend',`<div class="p-levels" aria-label="Poziom szczegółowości">${stages.map((s,i)=>btn('pLevel:'+i,'',s,'',s)).join('')}</div>
-      <div class="p-scale">${btn('pZoom:-1','minus','Oddal')}
-        <input aria-label="Skala wzorca" type="range" min="0" max="300" step="1" value="${state.zoom}">
-        ${btn('pZoom:1','plus','Przybliż')}</div>`)
-    $('.p-scale input').oninput=e=>zoom(Number(e.target.value))
-    content.innerHTML=`<div class="p-workspace">
+    ctx.insertAdjacentHTML('beforeend',`<div class="p-levels" aria-label="Poziom szczegółowości">${stages.slice(0,current.study?1:4).map((s,i)=>btn('pLevel:'+i,'',s,'',s)).join('')}</div>`)
+    content.innerHTML=`<div class="p-workspace ${current.study?'p-study':''}">
       <div class="p-heading"><div class="p-badge">${icon(icons[current.kind]||'shapes',23)}</div>
         <div><h2>${identifier(current.name)}</h2><p>${esc(current.purpose)}</p></div>
-        <div class="p-score ${current.filled<3?'partial':''}" title="Role zidentyfikowane w widocznej części projektu">
-          ${icon(current.filled<3?'circle-dashed':'circle-check',16)} Role · ${current.filled}/3</div>
+        ${current.study?btn('mode:patterns','arrow-left','Przegląd wzorców','outline','Przegląd'):`<div class="p-score ${current.filled<3?'partial':''}" title="Role zidentyfikowane w widocznej części projektu">
+          ${icon(current.filled<3?'circle-dashed':'circle-check',16)} Role · ${current.filled}/3</div>`}
       </div>
-      <div class="p-stage" tabindex="0" aria-label="Diagram wzorca. Klawisze plus i minus zmieniają skalę.">
-        <div id="p-map"></div>
-        <div class="p-foot"><span>${icon('mouse',13)} Kółko zmienia poziom szczegółów</span><span>${icon('mouse-pointer-2',13)} Kliknij rolę, aby ją przybliżyć</span></div>
+      <div class="p-stage"><div id="p-map"></div>
+        <div class="p-foot">${current.study?'Schemat poglądowy · brak dopasowań w projekcie':'Kliknij rolę, aby ją przybliżyć'}</div>
       </div>
       <div id="p-detail"></div></div>`
     stageEl=$('.p-stage')
-    stageEl.addEventListener('wheel',e=>{
-      if(!e.deltaY||Math.abs(e.deltaX)>Math.abs(e.deltaY))return
-      e.preventDefault()
-      const amount=e.deltaMode?100:Math.min(100,Math.abs(e.deltaY)*(e.ctrlKey?8:1))
-      zoom(state.zoom-Math.sign(e.deltaY)*amount)
-    },{passive:false})
-    stageEl.onkeydown=e=>{
-      if(['+','=','-'].includes(e.key)){e.preventDefault();zoom(100*(level+(e.key==='-'?-1:1)))}
-    }
     observer.observe(stageEl)
     zoom(state.zoom,true)
   }
@@ -108,32 +123,26 @@ export function patternView(project,tests,host){
   function zoom(value,force=false){
     state.zoom=clamp(value,0,300)
     const next=Math.round(state.zoom/100)
-    const slider=$('.p-scale input')
-    slider.value=state.zoom
-    slider.setAttribute('aria-valuetext',stages[next])
-    stageEl.style.setProperty('--mag',String(.91+Math.min(150,state.zoom)*.0006))
     if(!force&&next===level)return
     level=next
     stageEl.dataset.level=level
     $('.p-levels').querySelectorAll('button').forEach((b,i)=>{
       b.classList.toggle('on',level===i);b.setAttribute('aria-pressed',String(level===i))
     })
-    $('.p-scale button:first-child').disabled=level===0
-    $('.p-scale button:last-child').disabled=level===3
     draw()
     detail()
     if(level===3)$('#content').scrollTop=0
   }
   function node(slot,i,j){
     const item=slot.items[j]
-    const selected=i===state.slot&&state.items[i]===j
+    const selected=!current.study&&i===state.slot&&state.items[i]===j
     const p=item?.sites[state.items[i]===j?state.sites[i]:matchingSite(item,i)]
     const title=slot.min>1?(current.kind==='Facade'?'Komponent ':'Wariant ')+(j+1):slot.title
-    const hint=!item?'Brak w indeksie':!level?slot.description:
+    const hint=current.study?slot.description:!item?'Brak w indeksie':!level?slot.description:
       level>=2?place(p):item.note||''
     const label=!level?title:item?.name||title
-    const tip=item?item.t.qualified+' · '+place(p):slot.description
-    return `<button class="p-node ${!item?'missing':''} ${selected?'active':''}" data-act="pPick:${i}:${j}" title="${esc(tip)}" aria-pressed="${selected}">
+    const tip=current.study?slot.description:item?item.t.qualified+' · '+place(p):slot.description
+    return `<button class="p-node ${!item&&!current.study?'missing':''} ${selected?'active':''}" ${current.study?'disabled':`data-act="pPick:${i}:${j}"`} title="${esc(tip)}" aria-pressed="${selected}">
       <span class="p-cap">${icon(item?slot.glyph:'circle-dashed',16)} ${esc(slot.title)}
         <small>${!item?'?':slot.items.length>1?(j+1)+'/'+slot.items.length:icon('circle-check',13)}</small></span>
       <strong>${identifier(label)}</strong>${hint?`<span class="p-hint">${identifier(hint)}</span>`:''}
@@ -180,6 +189,11 @@ export function patternView(project,tests,host){
   }
   function detail(){
     const root=$('#p-detail'),i=state.slot,slot=current.slots[i]
+    if(current.study){
+      root.innerHTML=`<div class="p-about"><strong>Jak rozpoznać wzorzec</strong></div>
+        <div class="p-overview">${current.slots.map((s,k)=>`<div style="--ink:${colors[k]}"><span>${icon(s.glyph)} ${esc(s.title)}</span><p>${esc(s.description)}</p></div>`).join('')}</div>`
+      return
+    }
     const item=slot.items[state.items[i]],point=item?.sites[state.sites[i]]
     const tabs=current.slots.map((s,k)=>`<button data-act="pRole:${k}" class="${i===k?'active':''}" style="--ink:${colors[k]}">
         ${icon(s.glyph,15)} ${esc(s.title)} <small>${s.items.length}</small></button>`).join('')
@@ -255,7 +269,6 @@ export function patternView(project,tests,host){
   function action(act,id,j){
     if(!current)return
     switch(act){
-      case 'pZoom':return zoom((level+id)*100)
       case 'pLevel':return zoom(id*100)
       case 'pPrev':case 'pNext':{
         const slot=current.slots[id],n=slot.items.length

@@ -1,4 +1,5 @@
 import {preview} from './preview.mjs'
+import {shapes} from '../web/patterns.js'
 import assert from 'node:assert/strict'
 
 for(const sample of process.argv.slice(2)){
@@ -20,6 +21,16 @@ for(const sample of process.argv.slice(2)){
       await capture('Condition')
     }
     await act('mode:patterns')
+    const kinds=await p.locator('.p-tile').count()
+    const absent=await p.locator('.p-absent button').count()
+    assert.equal(kinds+absent,Object.keys(shapes).length)
+    if(absent)await p.locator('.p-absent summary').click()
+    for(let i=0;i<absent;i++){
+      await p.locator('.p-absent button').nth(i).click()
+      assert.equal(await p.locator('.p-levels').innerText(),'Schemat')
+      assert.ok(await p.locator('.p-links text').count()>=2)
+      await act('back')
+    }
     const ids=await p.locator('.p-result').evaluateAll(nodes=>nodes.map(n=>n.dataset.act))
     assert.ok(ids.length)
     const width=1280
@@ -53,10 +64,13 @@ for(const sample of process.argv.slice(2)){
     await p.locator('.p-result').first().click()
     await p.locator('.p-stage').hover()
     await p.mouse.wheel(0,100)
+    await p.waitForTimeout(100)
+    assert.equal(await p.locator('.p-stage').getAttribute('data-level'),'1')
+    assert.equal(await p.locator('.p-scale').count(),0)
+    await act('pLevel:0')
     await p.waitForSelector('.p-stage[data-level="0"]')
     if(indexer)await capture('PatternSchema')
-    await p.locator('.p-scale input').focus()
-    await p.keyboard.press('End')
+    await act('pLevel:3')
     await p.waitForSelector('.p-source .here')
     await act('pLevel:1')
     if(indexer){

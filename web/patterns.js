@@ -1,5 +1,5 @@
 // Schemat opisuje oczekiwane role. Każde przypisanie ma osobną lokalizację w indeksie.
-const shapes={
+export const shapes={
   'Strategy':{
     purpose:'Klient wywołuje wspólny kontrakt. Różne klasy mogą dostarczyć wymienne algorytmy.',
     roles:[['Kontekst','Korzysta z operacji bez znajomości konkretnego algorytmu.','component'],

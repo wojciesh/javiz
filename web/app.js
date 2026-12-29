@@ -8,9 +8,10 @@ if(token) sessionStorage.setItem('javiz',token)
 history.replaceState(null,'',location.pathname)
 const modes={
   journey:['Przepływ','route'],
+  patterns:['Wzorce','shapes'],
   system:['System','network'],
   deps:['Zależności','workflow'], flow:['Wywołania','route'], hierarchy:['Hierarchia','git-fork'],
-  architecture:['Architektura','boxes'], patterns:['Wzorce','shapes']
+  architecture:['Architektura','boxes']
 }
 const prefs={boiler:false,tests:false,values:false,map:true,...JSON.parse(localStorage.getItem('javiz-prefs')||'{}')}
 const modal=$('#modal'), popup=$('#popup')
@@ -601,7 +602,7 @@ function help(){
     <p>Przycisk „Graf” pokazuje osiągalne metody, w tym możliwe implementacje. Przycisk „Między serwisami” zostawia drogi do wywołań zdalnych. Kliknij nazwę serwisu przy strzałce, aby przejść do granicy. Klawisz F pokazuje całość.</p>
     <p>Strzałki pokazują kierunek wywołania. Złote przewody łączą usługi. Linie przerywane oznaczają warianty i dopasowania pośrednie. Kliknij przewód, aby sprawdzić podstawę połączenia. Kolejne wywołania tej samej metody współdzielą kartę.</p>
     <h4>Wzorce</h4>
-    <p>Wybierz przykład na liście po lewej. Przesuwaj suwak lub obracaj kółko myszy nad diagramem, aby przejść od schematu przez klasy i metody do źródeł. Kliknięcie klocka przybliża wybraną rolę. W dolnym panelu możesz zmienić klasę lub miejsce w kodzie.</p>
+    <p>Przegląd pokazuje wykryte wzorce i liczbę wystąpień każdego z nich. Rozwiń „Niewykryte wzorce”, aby poznać także pozostałe schematy. Wybierz zakładkę nad diagramem lub kliknij rolę, aby przejść od schematu przez klasy i metody do źródeł.</p>
     <p>Wskaźnik ról opisuje pokrycie schematu w bieżącym zakresie plików. Jest to sugestia oparta na strukturze projektu. Puste miejsce może oznaczać również zależność zewnętrzną lub kod niewidoczny w indeksie.</p>
     <h4>Graf zależności</h4>
     <p>Po lewej są użytkownicy klasy, po prawej jej zależności. Linia ciągła oznacza wywołanie, przerywana inną relację. Kliknij przewód, aby zobaczyć jego źródło. Nagłówek karty zmienia centrum grafu, a metoda otwiera szczegóły.</p>
@@ -668,6 +669,7 @@ function action(text,el){
     }
     case 'pattern':return navigate({query:unique(patterns.map(({f})=>f.kind))[id]||''})
     case 'pList':return navigate({mode:'patterns',group:'catalog',query:'',section:'',mi:-1})
+    case 'pLearn':return navigate({mode:'patterns',group:'',section:'',mi:-1,query:'learn-'+id})
     case 'pOpen':
       if(innerWidth<=840)$('#sidebar').hidden=true
       return navigate({mode:'patterns',group:'',section:'',mi:-1,focus:patterns[id].t.id,query:id})
