@@ -6,7 +6,7 @@ function Invoke-JavizBuildTool([string]$Tool, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Tool ($LASTEXITCODE)" }
 }
 $null = New-Item -Type Directory -Force -Path 'out'
-Invoke-JavizBuildTool "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @('/nologo','/target:winexe','/codepage:65001','/out:out\FolderPicker.exe','tools\FolderPicker.cs')
+Invoke-JavizBuildTool "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @('/nologo','/target:winexe','/codepage:65001','/win32manifest:tools\FolderPicker.manifest','/out:out\FolderPicker.exe','tools\FolderPicker.cs')
 $sources = @(Get-ChildItem 'src/javiz/*.java' -File | ForEach-Object { $_.FullName })
 Invoke-JavizBuildTool javac (@('--release','21','-encoding','UTF-8','-d','out') + $sources)
 if ($Test) {
@@ -15,7 +15,7 @@ if ($Test) {
     Invoke-JavizBuildTool java @('-ea','-cp','out;out/test','javiz.AnalyzerTest')
 }
 if (!$Package) { return }
-$version = '1.2.0'
+$version = '1.3.0'
 $dest = Join-Path $PSScriptRoot "build/$version"
 if (Test-Path -LiteralPath "$dest/Javiz") {
     $dest = Join-Path $dest (Get-Date -Format 'yyyyMMdd-HHmmss')

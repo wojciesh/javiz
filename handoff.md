@@ -40,3 +40,13 @@ v1.2 · dodane reguły iteracji, żądanie z trasą, nagłówki przed HTTP, test
 v1.2 finał · CHANGES.html OK (6 odsyłaczy, 5 sekcji TTS). ZIP build\1.2.0\Javiz-Windows-x64.zip zweryfikowany, obok Journey.png, Response.png, Variants.png, Rules.png. Skrót Javiz - cn-mediaconnector.lnk → 1.2.0, uruchomiony. Starsze wydania zachowane. Git przykładu czysty. Analiza statyczna, wybory heurystyczne, jedna iteracja, limit 1800 wejść/100 poziomów. 8 nieustalonych celów HTTP w całym przykładzie. Testy jak v1.1 z JAVIZ_EXE wersji 1.2.0.
 
 Publikacja · pusty origin wojciesh/javiz. Najpierw v1.2 main, potem dev — warunki, rozwijane gałęzie, okno wyboru folderu, DPI. Skróty lokalne poza repo.
+
+dev od b80adf9, main potwierdzony na GitHub. Cel — gałęzie lokalne, ścieżka sukcesu, okno wyboru folderu nad przeglądarką + PerMonitorV2. Testy przed push dev.
+
+dev · FolderPicker.cs — właściciel aktywna karta Javiz, awaryjnie własne okno TopMost. Manifest Common Controls 6 + PerMonitorV2. build.ps1 i Javiz.cmd. Test out/check-picker.mjs aktywne Edge, foreground i PMv2 true, 120 DPI, anulowanie OK. Dalej gałęzie.
+
+dev · AST zachowuje guard, catch, switch, throw i zwroty, instrukcje bez wywołań. scenario.js wyznacza zakres gałęzi, preview liczy alternatywę z kopią wyborów. build.ps1 -Test OK. Dalej UI i testy.
+
+dev · UI z rozgałęzieniami, zagnieżdżone podglądy, wybór w Wariantach. Edge dev 52/52 diagramy + grafy OK. Demo z walidacją i darmowym zamówieniem. Ostatnie poprawki switch, orElseThrow, zwijanie. Dalej testy pakietu, CHANGES, commit i push.
+
+v1.3.0 finał · build.ps1 -Test -Package, Edge browser.mjs i system.mjs z JAVIZ_EXE OK. Demo + 5 usług + cn-mediaconnector 52/52. Okno Windows Edge na wierzchu, PMv2, 125%, anulowanie OK. CHANGES.html 5 sekcji, 2 odsyłacze OK. Lokalny skrót → build\1.3.0\Javiz\Javiz.exe. ZIP i Branches.png w build\1.3.0 poza Git. Git projektu wejściowego czysty. Gałęzie statyczne, brak symulacji danych. Baza main b80adf9, zmiany na dev.

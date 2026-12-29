@@ -49,13 +49,13 @@ export function scenarios(project,network){
       steps.push(row)
       return row
     }
-    function choose(frame,where,title,options,preferred=0){
+    function choose(frame,where,title,options,preferred=0,configurable=true){
       const key=frame.key+'/'+where
       const value=picks.get(key)??preferred
       const selected=options[value]!==undefined?value:preferred
       const entry={key,title,options,selected,preferred,id:frame.id,mi:frame.mi,line:frame.at}
-      choices.push(entry)
-      return selected
+      if(configurable)choices.push(entry)
+      return entry
     }
     function execute(id,mi,parent,site,where,forced=false){
       const t=types[id],m=t.methods[mi],plan=planOf(id,mi)
@@ -67,13 +67,14 @@ export function scenarios(project,network){
       }
       if(depth>100||++visited>1800){truncated=true;return {}}
       const frame={id,mi,depth,statuses:new Map(),key:parent?parent.key+'/'+where+'@'+key:key,at:plan.line||m.line,
-        loop:parent?.loop||'',pending:[...(remotes.get(key)||[])],deferred:[]}
+        loop:parent?.loop||'',pending:[...(remotes.get(key)||[])],deferred:[],forks:[],
+        visible:forced||depth===1||business(t,m,depth)}
       let caption=plan.summary,contract=''
       if(!plan.body.length&&!frame.pending.length) {
         const choices=network.implementations(id,mi).filter(l=>!stack.has(methodKey(l.to,l.target)))
         if(choices.length){
           const preferred=Math.max(0,choices.findIndex(l=>!/(Demo|Test|Mock|Fallback|Offline|NoOp|Stub|Fake)/i.test(types[l.to].name)))
-          const pick=choices.length===1?0:choose(frame,'dispatch',t.name+'.'+m.name+'()',choices.map(l=>types[l.to].name),preferred)
+          const pick=choices.length===1?0:choose(frame,'dispatch',t.name+'.'+m.name+'()',choices.map(l=>types[l.to].name),preferred).selected
           const l=choices[pick]
           contract=t.name
           stack.add(key)
@@ -101,6 +102,10 @@ export function scenarios(project,network){
         else while(frame.deferred.length&&!truncated)frame.deferred.shift()()
       }
       stack.delete(key)
+      for(const row of frame.forks){
+        row.methodEnd=steps.length
+        row.methodExit=frame.exit
+      }
       return resultOf(m,plan,frame.exit||{})
     }
     function transfer(frame,l,where){
@@ -137,7 +142,7 @@ export function scenarios(project,network){
         }
         const variants=dest.methods.map((m,i)=>({m,i})).filter(({m})=>m.name===method&&!m.boiler)
         if(variants.length){
-          const picked=variants.length===1?0:choose(frame,where,method+'()',variants.map(({m})=>m.params||'()'))
+          const picked=variants.length===1?0:choose(frame,where,method+'()',variants.map(({m})=>m.params||'()')).selected
           execute(dest.id,variants[picked].i,frame,op,where)
         }else if(!dataType(dest)&&dest.role==='repository'){
           add(frame,'external',op.line,{title:dest.name+'.'+method+'()',role:dest.role})
@@ -146,8 +151,21 @@ export function scenarios(project,network){
         add(frame,'external',op.line,{title:op.text+'()',business:!auxiliary.test(op.text)&&!infrastructure.test(method)})
       }
     }
-    const meaningful=ops=>ops.some(op=>['return','fail','break','async','external','status'].includes(op.kind)||
-      op.kind==='invoke'&&!!program.targets[op.site]||op.arms.some(a=>meaningful(a.body)))
+    function fork(frame,op,where){
+      const configurable=!['guard','catch','logic'].includes(op.kind)
+      const choice=choose(frame,where,op.text,op.arms.map(a=>a.label),op.site,configurable)
+      const pick=choice.selected
+      const visible=op.kind!=='logic'&&(frame.visible||frame.depth<=2||/cached|cacheHit|isValid|authorized/i.test(op.text))
+      const row=add(frame,'decision',op.line,{business:visible||pick!==op.site,choice,op,start:steps.length+1})
+      frame.forks.push(row)
+      const exit=block(frame,op.arms[pick].body,where+'-'+pick+'.')
+      row.end=steps.length
+      row.exit=op.kind==='switch'&&exit?.break?null:exit
+      if(!row.business&&op.kind!=='logic'){
+        for(let i=row.start;i<row.end;i++)if(steps[i].business){row.business=true;break}
+      }
+      return row.exit
+    }
     function block(frame,ops,prefix){
       for(const [i,op] of ops.entries()){
         if(truncated)return {}
@@ -162,25 +180,22 @@ export function scenarios(project,network){
             if(constructors.length===1&&!dataType(t))execute(t.id,constructors[0],frame,op,where)
             break
           }
-          case 'if':case 'switch':{
-            if(!op.arms.some(arm=>meaningful(arm.body))&&!frame.pending.length)break
-            const pick=choose(frame,where,op.text,op.arms.map(a=>a.label),op.site)
-            const c=choices.at(-1)
-            add(frame,'decision',op.line,{business:c.selected!==c.preferred,choice:c})
-            const result=block(frame,op.arms[pick].body,where+'-'+pick+'.')
-            if(result&&!(op.kind==='switch'&&result.break))return result
+          case 'if':case 'switch':case 'guard':case 'catch':case 'logic':{
+            const result=fork(frame,op,where)
+            if(result)return result
             break
           }
-          case 'guard':add(frame,'guard',op.line,{title:op.text,expected:op.site,business:false});break
+          case 'statement':add(frame,'statement',op.line,{title:op.text,business:false});break
           case 'status':{
             const [name,value]=op.text.split('=')
             frame.statuses.set(name,value)
             break
           }
-          case 'return':return {line:op.line,status:op.text.startsWith('@')?frame.statuses.get(op.text.slice(1)):op.text}
-          case 'fail':return {failed:true,line:op.line}
-          case 'break':return {break:true}
-          case 'skip':return {skip:true}
+          case 'return':return {line:op.line,status:op.text.startsWith('@')?frame.statuses.get(op.text.slice(1)):op.text,
+            value:ops[i-1]?.kind==='value'?ops[i-1].text:''}
+          case 'fail':return {failed:true,line:op.line,value:op.text}
+          case 'break':return {break:true,line:op.line}
+          case 'skip':return {skip:true,line:op.line}
           case 'try':{
             const result=block(frame,op.arms[0].body,where+'t')
             const last=block(frame,op.arms[1].body,where+'f')
@@ -211,5 +226,17 @@ export function scenarios(project,network){
     }
     return {root,m,plan,steps,choices,result,truncated}
   }
-  return {run,name,service}
+  // Alternatywę obliczamy dopiero po rozwinięciu, w tym samym kontekście wywołania.
+  // Zakres kończy się przy złączeniu gałęzi albo przy wcześniejszym wyjściu z metody.
+  function preview(endpoint,picks,row,arm){
+    const overrides=new Map(picks).set(row.choice.key,arm)
+    const alt=run(endpoint,overrides)
+    const branch=alt.steps.find(s=>s.choice?.key===row.choice.key)
+    if(!branch)return {steps:[],truncated:true}
+    const remainder=row.exit&&!branch.exit&&!row.exit.skip&&!row.exit.break
+    const end=remainder?branch.methodEnd:branch.end
+    return {steps:alt.steps.slice(branch.start,end),picks:overrides,
+      exit:remainder?branch.methodExit:branch.exit,truncated:alt.truncated&&end===alt.steps.length}
+  }
+  return {run,preview,name,service}
 }

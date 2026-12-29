@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Windows.Forms;
 
 // Standardowe okno wyboru folderu Windows. Zwraca tylko ścieżkę wskazaną przez użytkownika.
 internal static class FolderPicker
@@ -40,6 +41,30 @@ internal static class FolderPicker
         void GetDisplayName(uint format, [MarshalAs(UnmanagedType.LPWStr)] out string name);
     }
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int length);
+
+    private static int ShowDialog(IFileDialog dialog) {
+        // Właścicielem jest okno, w którym kliknięto „Otwórz projekt”.
+        var foreground = GetForegroundWindow();
+        var title = new StringBuilder(512);
+        GetWindowText(foreground, title, title.Capacity);
+        if (title.ToString().Contains(" · Javiz")) return dialog.Show(foreground);
+
+        // Przeglądarka może ukryć tytuł karty. Nie blokuj wtedy obcego okna.
+        using (var owner = new Form {
+            ShowInTaskbar = false, FormBorderStyle = FormBorderStyle.None,
+            StartPosition = FormStartPosition.Manual, Location = Cursor.Position,
+            Width = 1, Height = 1, Opacity = 0, TopMost = true
+        }) {
+            owner.Show();
+            return dialog.Show(owner.Handle);
+        }
+    }
+
     [STAThread]
     public static int Main() {
         try {
@@ -49,7 +74,7 @@ internal static class FolderPicker
             // FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_DONTADDTORECENT
             dialog.SetOptions(flags | 0x20 | 0x40 | 0x800 | 0x2000000);
             dialog.SetTitle("Javiz — wybierz katalog projektu Java");
-            int result = dialog.Show(IntPtr.Zero);
+            int result = ShowDialog(dialog);
             if (result == unchecked((int)0x800704C7)) return 0;
             Marshal.ThrowExceptionForHR(result);
             IShellItem item;

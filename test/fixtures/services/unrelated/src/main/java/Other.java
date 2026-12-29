@@ -38,6 +38,20 @@ class BookingController {
     @DeleteMapping("/booking")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove() { booking.cancel(); }
+
+    @PostMapping("/dispatch")
+    void dispatch(String kind, boolean insured) {
+        switch (kind) {
+            case "error" -> throw new IllegalArgumentException(kind);
+            case "express" -> booking.reserve();
+            case "manual" -> {
+                if (insured) booking.validate(kind);
+                else booking.process(kind);
+            }
+            default -> booking.cancel();
+        }
+        booking.release();
+    }
 }
 
 @Service

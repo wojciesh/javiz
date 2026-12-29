@@ -61,11 +61,20 @@
 
   <header>
     <h1>Javiz</h1>
-    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.2.0 · 29 grudnia 2026</p>
+    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.3.0 · 29 grudnia 2026</p>
   </header>
 
   <section>
     <h2>Wydania</h2>
+    <article>
+      <h3>2026-12-29 — <span class="changed">Javiz 1.3.0 · rozgałęzienia na diagramie i wybór katalogu w Windows</span></h3>
+      <ul>
+        <li><span class="added">Warunki na diagramie</span> pokazują, która odpowiedź prowadzi ścieżką sukcesu. Ciągła zielona linia wyznacza dalszy przebieg. Obok można rozwinąć i zwinąć alternatywę, zachowując widok głównej ścieżki.</li>
+        <li><span class="added">Podgląd gałęzi</span> obejmuje zagnieżdżone decyzje, wywołania, wcześniejsze zwroty, wyjątki i przejścia do następnej iteracji. Kliknięcie warunku lub kroku otwiera powiązany wiersz kodu.</li>
+        <li>Indeks rozróżnia gałęzie instrukcji <code>if</code>, operatora warunkowego, <code>switch</code> i bloków <code>try/catch</code>. Dla <code>orElseThrow</code> pokazuje skutek braku wartości. Przykład zamówienia zawiera walidację kwoty i warunek pobrania płatności.</li>
+        <li><span class="changed">Wybór folderu</span> otwiera się nad aktywnym oknem przeglądarki z Javiz. Program <code>FolderPicker.exe</code> ma manifest z obsługą <code>PerMonitorV2</code> i kontrolek systemowych w wersji 6.</li>
+      </ul>
+    </article>
     <article>
       <h3>2026-12-29 — <span class="changed">Javiz 1.2.0 · od żądania do odpowiedzi</span></h3>
       <ul>
@@ -100,7 +109,7 @@
   <section>
     <h2>Pierwsze uruchomienie</h2>
     <ol>
-      <li>Uruchom <code>build\1.2.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>. Skrót <code>Javiz - cn-mediaconnector.lnk</code> od razu ładuje projekt z sześcioma usługami.</li>
+      <li>Po zbudowaniu paczki uruchom <code>build\1.3.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
       <li>Kliknij <strong>Otwórz projekt</strong> i wybierz katalog nadrzędny modułów. Analizator pomija m.in. <code>target</code>, <code>build</code>, <code>out</code> i katalogi narzędzi. Oczekuje plików Java w UTF-8. Testy można włączyć w filtrach.</li>
       <li>Jeżeli projekt zawiera endpointy, Javiz otworzy <strong>Przepływ</strong>. Pierwszeństwo ma endpoint z wykrytym przejściem do innego serwisu. Wyszukaj inną trasę w panelu po lewej.</li>
       <li>Wyszukaj symbol lub fragment źródła przez <code>Ctrl K</code>. W widoku <strong>Zależności</strong> wybierz klasę w drzewie, aby zmienić centrum grafu. Kliknięcie metody otworzy szczegóły. Kliknięcie przewodu pokaże źródło relacji. Wróć skrótem <code>Alt ←</code>.</li>
@@ -111,11 +120,12 @@
   <section>
     <h2>Jak czytać diagram przepływu</h2>
     <ol>
-      <li>W projekcie <code>cn-mediaconnector</code> wybierz <code>GET /api/v1/locators/layers</code>. <a href="build/1.2.0/Journey.png">Początek diagramu</a> pokazuje kontroler, obliczenie efektywnych warstw i wywołanie <code>config-service</code>.</li>
-      <li>Kliknij <strong>HTTP 200</strong> nad diagramem, aby przejść do <a href="build/1.2.0/Response.png">odpowiedzi końcowej</a>. Krok sprawdzania elementu otwiera <a href="build/1.2.0/Rules.png">sześć warunków pętli</a>. Numer wiersza prowadzi do kodu źródłowego.</li>
-      <li>W panelu <strong>Warianty</strong> zmień <code>nonNull(cached)</code> na <strong>Tak</strong>. <a href="build/1.2.0/Variants.png">Przebieg z trafieniem w cache</a> pomija połączenie z <code>config-service</code>. Przycisk <strong>Przywróć domyślne</strong> cofa wybory dla bieżącego endpointu.</li>
+      <li>W przykładzie <code>order-service</code> wybierz <code>POST /api/orders</code>. Pierwszy warunek sprawdza poprawność kwoty. Zielona odpowiedź <strong>Nie</strong> prowadzi do zapisu zamówienia.</li>
+      <li>Kliknij przerywaną gałąź <strong>Tak</strong>, aby zobaczyć wyjątek przy nieprawidłowej kwocie. Ponowne kliknięcie zwija tę gałąź. Możesz otworzyć kilka gałęzi jednocześnie, także wewnątrz innych. Przycisk <strong>Zwiń gałęzie</strong> nad diagramem zamknie je wszystkie.</li>
+      <li>W projekcie <code>cn-mediaconnector</code> wybierz <code>GET /api/v1/locators/layers</code>. Pod warunkiem <code>nonNull(cached)</code> rozwiń <strong>Tak</strong>, aby porównać zwrot z pamięci podręcznej z wywołaniem <code>config-service</code>.</li>
+      <li>Aby przeliczyć główną ścieżkę, zmień warunek w panelu <strong>Warianty</strong>. Własny wybór jest oznaczony na złoto. Przycisk <strong>Przywróć domyślne</strong> cofa wybory dla bieżącego endpointu. Kliknięcie statusu HTTP u góry przewija diagram do odpowiedzi.</li>
     </ol>
-    <div class="note">Diagram przedstawia przewidywany przebieg. Aplikacja wybiera prawdopodobne gałęzie i pomija obsługę wyjątków. Nie wylicza wartości zmiennych ani spójności wszystkich wyborów. Zatrzymuje rozwijanie rekurencji i oznacza przekroczenie limitu analizy. Kolejność operacji reaktywnych lub równoległych może zależeć od wykonania programu.</div>
+    <div class="note">Diagram przedstawia przewidywany przebieg. Aplikacja pokazuje jedną iterację pętli. Wybiera prawdopodobne gałęzie i pozwala obejrzeć obsługę wyjątków osobno. Nie wylicza wartości zmiennych ani spójności wszystkich wyborów. Włącz <strong>Szczegóły</strong>, aby zobaczyć również warunki techniczne. Kolejność operacji reaktywnych lub równoległych może zależeć od wykonania programu.</div>
   </section>
   <section>
     <h2>Śledzenie wywołań w systemie</h2>
@@ -129,7 +139,8 @@
   </section>
   <section>
     <h2>Weryfikacja wydania</h2>
-    <p>W wersji 1.2.0 przetestowano w Edge otwarcie diagramu i grafu każdego z 52 endpointów projektu <code>cn-mediaconnector</code>. Siedem endpointów prowadzi do dwóch rozpoznanych połączeń HTTP pomiędzy usługami. Osiem miejsc wywołań pozostało bez rozpoznanego celu. Sprawdzono zmianę ścieżki po trafieniu w cache oraz odpowiedzi HTTP 200 i 204.</p>
+    <p>W wersji 1.3.0 przetestowano w Edge otwarcie diagramu i grafu każdego z 52 endpointów projektu <code>cn-mediaconnector</code>. Dla przepływów z rozgałęzieniami sprawdzono rozwinięcie pierwszej alternatywy. Osobne testy objęły kilka gałęzi naraz, zagnieżdżony warunek, niezależne zwijanie, zmianę ścieżki po trafieniu w cache oraz odpowiedzi HTTP 200, 204 i 400.</p>
+    <p>W Windows przy skalowaniu 125% sprawdzono, czy systemowy dialog jest na pierwszym planie, czy ma właściwe okno nadrzędne i czy działa w trybie <code>PerMonitorV2</code>.</p>
     <p>Na osobnych przykładach sprawdzono kolejność wywołań zagnieżdżonych i powtórzonych, status 201, wcześniejszy zwrot, pominięcie obsługi wyjątków, wykonanie <code>finally</code>, granice zadań asynchronicznych, komunikację przez Kafkę, rekurencję i niejednoznaczne trasy.</p>
     <table>
       <thead><tr><th>Projekt</th><th>Spring Boot</th><th>Pliki Java</th><th>Typy</th><th>Relacje</th></tr></thead>

@@ -6,6 +6,7 @@ import com.example.orders.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Service
@@ -17,10 +18,16 @@ public class OrderService {
 
     @Transactional
     public Order createOrder(Order order) {
+        BigDecimal total = order.getTotal();
+        if (total == null || total.signum() < 0) {
+            throw new IllegalArgumentException("Nieprawidłowa kwota zamówienia");
+        }
         order.setStatus(OrderStatus.PENDING);
         order.setCreatedAt(Instant.now());
         Order saved = orderRepository.save(order);
-        paymentClient.charge(saved.getId(), saved.getTotal());
+        if (total.signum() > 0) {
+            paymentClient.charge(saved.getId(), total);
+        }
         notificationService.sendConfirmation(saved);
         return saved;
     }

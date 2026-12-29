@@ -127,12 +127,16 @@ final class FlowPlan {
         private boolean exits(List<Op> ops) {
             return !ops.isEmpty()&&ops.getLast().kind().equals("return");
         }
+        private List<Op> arm(Tree t) {
+            List<Op> body=collect(t);
+            if(t!=null && body.isEmpty() && !(t instanceof BlockTree b && b.getStatements().isEmpty()))
+                body.add(step("statement",t,shortText(t.toString(),180)));
+            return body;
+        }
         private void choice(Tree condition,List<Op> yes,List<Op> no,List<Op> ops){
             String test=shortText(condition.toString(),320);
             if(fails(yes)||fails(no)){
-                ops.add(new Op("guard",line(condition),test,fails(yes)?0:1,List.of()));
-                if(fails(yes)&&fails(no))ops.add(step("fail",condition,""));
-                else ops.addAll(fails(yes)?no:yes);
+                ops.add(new Op("guard",line(condition),test,fails(yes)?1:0,List.of(new Arm("Tak",yes),new Arm("Nie",no))));
                 return;
             }
             if(yes.isEmpty()&&no.isEmpty())return;
@@ -173,7 +177,7 @@ final class FlowPlan {
             return super.visitVariable(t,ops);
         }
         @Override public Void visitIf(IfTree t,List<Op> ops) {
-            List<Op> yes=collect(t.getThenStatement()),no=collect(t.getElseStatement());
+            List<Op> yes=arm(t.getThenStatement()),no=arm(t.getElseStatement());
             // Jeżeli dowolny człon alternatywy odrzuca element, na ścieżce sukcesu
             // sprawdzamy wszystkie człony. Analogicznie dla wymaganej koniunkcji.
             if(fails(yes)||fails(no))required(t.getCondition(),fails(no),ops);
@@ -193,7 +197,7 @@ final class FlowPlan {
         }
         @Override public Void visitConditionalExpression(ConditionalExpressionTree t,List<Op> ops){
             scan(t.getCondition(),ops);
-            choice(t.getCondition(),collect(t.getTrueExpression()),collect(t.getFalseExpression()),ops);
+            choice(t.getCondition(),arm(t.getTrueExpression()),arm(t.getFalseExpression()),ops);
             return null;
         }
         @Override public Void visitBinary(BinaryTree t,List<Op> ops) {
@@ -202,32 +206,58 @@ final class FlowPlan {
             List<Op> right=collect(t.getRightOperand());
             if(!right.isEmpty()){
                 boolean and=t.getKind()==Tree.Kind.CONDITIONAL_AND;
-                choice(t.getLeftOperand(),and?right:List.of(),and?List.of():right,ops);
+                ops.add(new Op("logic",line(t),shortText(t.getLeftOperand().toString(),140),and?0:1,
+                    List.of(new Arm("Tak",and?right:List.of()),new Arm("Nie",and?List.of():right))));
             }
             return null;
         }
-        private void branches(ExpressionTree expr,List<? extends CaseTree> cases,List<Op> ops){
+        private void branches(ExpressionTree expr,List<? extends CaseTree> cases,List<Op> ops,boolean returning){
             scan(expr,ops);
             List<Arm> arms=new ArrayList<>();
-            for(CaseTree part:cases){
+            for(int i=0;i<cases.size();i++){
+                CaseTree part=cases.get(i);
                 List<Op> body=new ArrayList<>();
-                if(part.getBody()!=null)scan(part.getBody(),body);
-                else scan(part.getStatements(),body);
-                if(!fails(body))arms.add(new Arm(part.getExpressions().isEmpty()?"default":shortText(part.getExpressions().toString(),60),body));
+                if(returning && part.getBody() instanceof ExpressionTree value)returning(value,value,body);
+                else if(part.getBody()!=null)body.addAll(arm(part.getBody()));
+                else {
+                    // Składnia z dwukropkiem pozwala przejść do następnego przypadku.
+                    for(int j=i;j<cases.size();j++){
+                        scan(cases.get(j).getStatements(),body);
+                        if(fails(body)||exits(body)||!body.isEmpty()&&body.getLast().kind().equals("break"))break;
+                    }
+                }
+                arms.add(new Arm(part.getExpressions().isEmpty()?"default":shortText(part.getExpressions().toString(),60),body));
             }
             if(arms.size()==1)ops.addAll(arms.getFirst().body());
-            else if(!arms.isEmpty())ops.add(new Op("switch",line(expr),shortText(expr.toString(),90),0,arms));
+            else if(!arms.isEmpty()){
+                int preferred=0;
+                while(preferred+1<arms.size() && fails(arms.get(preferred).body()))preferred++;
+                ops.add(new Op("switch",line(expr),shortText(expr.toString(),90),preferred,arms));
+            }
         }
-        @Override public Void visitSwitch(SwitchTree t,List<Op> ops){branches(t.getExpression(),t.getCases(),ops);return null;}
-        @Override public Void visitSwitchExpression(SwitchExpressionTree t,List<Op> ops){branches(t.getExpression(),t.getCases(),ops);return null;}
+        @Override public Void visitSwitch(SwitchTree t,List<Op> ops){branches(t.getExpression(),t.getCases(),ops,false);return null;}
+        @Override public Void visitSwitchExpression(SwitchExpressionTree t,List<Op> ops){branches(t.getExpression(),t.getCases(),ops,false);return null;}
         @Override public Void visitTry(TryTree t,List<Op> ops){
             scan(t.getResources(),ops);
             List<Op> body=collect(t.getBlock());
+            if(!t.getCatches().isEmpty()){
+                List<Arm> arms=new ArrayList<>();
+                arms.add(new Arm("Bez wyjątku",body));
+                for(CatchTree handler:t.getCatches())
+                    arms.add(new Arm(handler.getParameter().getType().toString(),arm(handler.getBlock())));
+                body=List.of(new Op("catch",line(t),"Obsługa wyjątków",0,arms));
+            }
             if(t.getFinallyBlock()!=null)ops.add(step("try",t,"",new Arm("try",body),new Arm("finally",collect(t.getFinallyBlock()))));
             else ops.addAll(body);
             return null;
         }
-        @Override public Void visitThrow(ThrowTree t,List<Op> ops){ops.add(step("fail",t,""));return null;}
+        @Override public Void visitThrow(ThrowTree t,List<Op> ops){
+            ExpressionTree e=t.getExpression();
+            if(e instanceof NewClassTree n)scan(n.getArguments(),ops);
+            else scan(e,ops);
+            ops.add(step("fail",t,shortText(e.toString(),170)));
+            return null;
+        }
         @Override public Void visitContinue(ContinueTree t,List<Op> ops){ops.add(step("skip",t,""));return null;}
         @Override public Void visitBreak(BreakTree t,List<Op> ops){ops.add(step("break",t,""));return null;}
         @Override public Void visitReturn(ReturnTree t,List<Op> ops) {
@@ -235,7 +265,9 @@ final class FlowPlan {
             return null;
         }
         private void returning(ExpressionTree expression,Tree t,List<Op> ops) {
-            if(expression instanceof ConditionalExpressionTree ternary) {
+            if(expression instanceof SwitchExpressionTree dispatch) {
+                branches(dispatch.getExpression(),dispatch.getCases(),ops,true);
+            } else if(expression instanceof ConditionalExpressionTree ternary) {
                 scan(ternary.getCondition(),ops);
                 List<Op> yes=new ArrayList<>(),no=new ArrayList<>();
                 returning(ternary.getTrueExpression(),ternary.getTrueExpression(),yes);
@@ -262,6 +294,7 @@ final class FlowPlan {
                         List.of(new Arm("Tak",yes),new Arm("Nie",no))));
             } else {
                 scan(expression,ops);
+                if(expression!=null)ops.add(step("value",t,shortText(expression.toString(),160)));
                 ops.add(step("return",t,status(expression)));
             }
         }
@@ -320,7 +353,12 @@ final class FlowPlan {
             String text=kind.equals("external")?field.split("<",2)[0]+"."+method:method;
             if(sites.containsKey(t)||REMOTE.matcher(method).matches())
                 ops.add(new Op(kind,line(t),text,site(sites.get(t)),List.of()));
-            if(!callbacks.isEmpty()&&!Set.of("orElseThrow","exceptionally","onErrorResume","onErrorMap","doOnError","onStatus").contains(method)) {
+            if(method.equals("orElseThrow")){
+                String error=t.getArguments().isEmpty()?"NoSuchElementException":shortText(t.getArguments().getFirst().toString(),160);
+                callbacks.add(step("fail",t,error));
+                ops.add(new Op("guard",line(t),"Wartość jest dostępna",0,
+                        List.of(new Arm("Tak",List.of()),new Arm("Nie",callbacks))));
+            } else if(!callbacks.isEmpty()&&!Set.of("exceptionally","onErrorResume","onErrorMap","doOnError","onStatus").contains(method)) {
                 if(Set.of("orElseGet","or","switchIfEmpty").contains(method)){
                     ops.add(new Op("if",line(t),"Wartość jest dostępna",0,List.of(new Arm("Tak",List.of()),new Arm("Nie",callbacks))));
                 } else {

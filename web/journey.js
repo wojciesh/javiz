@@ -28,6 +28,7 @@ export function journeyView(project,network,dialog){
   const engine=scenarios(project,network)
   const {types}=project
   const states=new Map()
+  const forks=[]
   let index,endpoint,model,prefs,shown,reader,rail
   const stateFor=id=>{
     if(!states.has(id))states.set(id,{picks:new Map(),all:false,tab:'outline',mobile:false})
@@ -75,9 +76,9 @@ export function journeyView(project,network,dialog){
         label='Powtórne wejście';glyph='refresh-cw';tint='#ffbb69'
         result.headline=row.title;result.sub='Cykl · zatrzymano rozwijanie tej gałęzi'
         break
-      case 'guard':
-        label='Warunek ochronny';glyph='circle-check';tint='#9faec3'
-        result.headline=row.title;result.sub='Ścieżka sukcesu · '+(row.expected?'true':'false')
+      case 'statement':
+        label='Instrukcja';glyph='code';tint='#9faec3'
+        result.headline=row.title
         break
       case 'rules':
         label='Reguły w pętli';glyph='check-check';tint='#b099ff'
@@ -86,10 +87,9 @@ export function journeyView(project,network,dialog){
         result.tip='Pokaż warunki i przejdź do ich źródeł'
         break
       case 'decision':
-        label='Wybór';glyph='git-fork';tint='#d0b1ff'
-        result.headline=row.choice.title;result.sub='Wybrano „'+row.choice.options[row.choice.selected]+'”'
-        result.act='sysDecision:'+model.choices.indexOf(row.choice)
-        result.tip='Zmień wybór'
+        label=({switch:'Switch',catch:'Try / catch',logic:'Warunek logiczny'})[row.op.kind]||'Warunek'
+        glyph='git-fork';tint='#c4acff'
+        result.headline=row.choice.title;result.sub=row.choice.options[row.choice.selected]
         break
       case 'external':
         ;[label,glyph,tint]=classify(t,{name:row.title.split('.').at(-1)})
@@ -106,6 +106,90 @@ export function journeyView(project,network,dialog){
     }
     return {...result,label,glyph,tint,serviceName:engine.name(row.id),accent:color(row.service)}
   }
+  function hint(arm){
+    const end=arm.body.at(-1)
+    if(!end)return 'Dalej'
+    if(end.kind==='fail')return 'Wyjątek'
+    if(end.kind==='skip')return 'Pomiń element'
+    if(end.kind==='break')return 'Przerwij'
+    if(end.kind==='return')return /^\d{3}$/.test(end.text)?'HTTP '+end.text:'Zwrot'
+    return ''
+  }
+  function branch(s,picks,nested){
+    const {choice,op}=s,t=types[s.id]
+    const ref=forks.push({s,picks})-1
+    const option=nested?-1:model.choices.indexOf(choice)
+    const active=choice.selected===choice.preferred
+    const caption=nested?'Dalej':active?'Ścieżka sukcesu':'Wybrany wariant'
+    const main=`<span>${icon('arrow-down',15)} ${esc(s.sub)}</span><small>· ${caption}</small>`
+    const links=op.arms.map((arm,k)=>{
+      if(k===choice.selected)return ''
+      const id='alt-'+ref+'-'+k
+      const happy=k===choice.preferred&&!nested
+      const info=happy?'Ścieżka sukcesu':op.kind==='catch'?'':hint(arm)
+      return `<div class="j-arm">
+        <button data-act="sysAlt:${ref}:${k}" class="j-alt${happy?' happy':''}" aria-expanded="false" aria-controls="${id}">
+          ${icon('chevron-right',14)}<span>${esc(arm.label)}${info?'<small> · '+esc(info)+'</small>':''}</span></button>
+        <div id="${id}" class="j-detour" hidden></div></div>`
+    }).join('')
+    const code=op.kind==='catch'?t.methods[s.mi].name+'()':s.headline
+    return `<section class="j-fork ${active?'':'custom'}">
+      <button class="j-test" data-act="${source(t,s.line)}" title="${esc(signature(t,t.methods[s.mi]))} · L${s.line}">
+        <span class="j-diamond">${icon('git-fork',17)}</span>
+        <span class="j-predicate"><small>${s.label} · ${esc(t.name)}</small><code>${esc(code)}</code></span>
+        <span class="j-at">${icon('code-xml',14)} L${s.line}</span></button>
+      <div class="j-split">
+        <div class="j-lane">
+          ${option<0?`<div class="j-taken">${main}</div>`:`<button class="j-taken" data-act="sysDecision:${option}" title="Zmień wybór w panelu Warianty">${main}</button>`}
+        </div><span class="j-elbow"></span>
+        <div class="j-other">${links}</div>
+      </div></section>`
+  }
+  function altStep(row,picks){
+    const s=describe(row)
+    if(s.kind==='decision')return branch(s,picks,true)
+    const link=s.kind==='rules'?source(types[s.id],s.line):s.act
+    const sub=s.kind==='call'&&!s.summary?types[s.id].name:s.sub
+    return `<button class="j-alt-step" data-act="${link}" title="${esc(s.tip)}" style="--step:${s.tint}">
+      ${icon(s.glyph,15)}<span>${esc(s.headline)}<small>${esc(sub)}</small></span><small>L${s.line}</small></button>`
+  }
+  function alternative(row,picks,arm){
+    const alt=engine.preview(endpoint,picks,row,arm)
+    const end=alt.exit
+    const t=types[row.id]
+    let text='Powrót do wspólnego przebiegu',glyph='git-merge',detail=''
+    if(alt.truncated){
+      text='Przekroczono limit analizy';glyph='triangle-alert'
+    }else if(end){
+      if(end.failed){text='Rzucenie wyjątku';glyph='triangle-alert'}
+      else if(end.skip){text='Następna iteracja';glyph='refresh-cw'}
+      else if(end.break){text='Wyjście z pętli';glyph='arrow-right'}
+      else {text=end.status?status(end):'Powrót z '+t.methods[row.mi].name+'()';glyph='arrow-down-right'}
+      detail=end.value||''
+    }else if(!alt.steps.length) {
+      text='Dalszy przebieg bez dodatkowych wywołań'
+    }
+    const visible=alt.steps.filter(step=>prefs.all||step.business||step.depth<=row.depth+1)
+    const body=visible.map(step=>altStep(step,alt.picks)).join('')
+    const pos=end?.line||row.line
+    return body+`<button class="j-alt-step j-alt-end ${end?.failed||Number(end?.status)>=400?'error':''}" data-act="${source(t,pos)}" title="Zobacz kod · L${pos}">
+      ${icon(glyph,15)}<span>${esc(text)}${detail?'<small>'+esc(detail)+'</small>':''}</span><small>L${pos}</small></button>`
+  }
+  function toggleBranch(id,arm){
+    const {s,picks}=forks[id]
+    const panel=$('#alt-'+id+'-'+arm)
+    const button=panel.previousElementSibling
+    if(!panel.childElementCount)panel.innerHTML=alternative(s,picks,arm)
+    panel.hidden=!panel.hidden
+    button.setAttribute('aria-expanded',String(!panel.hidden))
+    const fold=reader.querySelector('[data-act="sysFold"]')
+    fold.hidden=!reader.querySelector('.j-step > .j-fork > .j-split > .j-other > .j-arm > .j-alt[aria-expanded="true"]')
+    if(!panel.hidden){
+      const offset=button.getBoundingClientRect().top-reader.getBoundingClientRect().top
+      if(offset>reader.clientHeight*.65)reader.scrollTop+=offset-120
+    }
+    updateOutline()
+  }
   function card(s,i){
     const special=s.kind==='start'||s.kind==='finish'
     const hint=s.loop?'<span class="j-note" title="'+esc(s.loop)+'">'+icon('refresh-cw',12)+'1 iteracja</span>':s.note?'<span class="j-note">'+esc(s.note)+'</span>':''
@@ -113,6 +197,10 @@ export function journeyView(project,network,dialog){
     const visibleService=i===0||shown[i-1].service!==s.service||special||s.kind==='remote'||s.kind==='reply'
     const stepHeader=`<span class="j-label">${esc(s.label)}</span>${visibleService?'<span class="j-service">'+esc(s.serviceName)+'</span>':''}${hint}`
     const route=s.kind==='start'?`<span class="j-path">${verb(endpoint.verb)} <code>${esc(endpoint.path)}</code></span>`:''
+    if(s.kind==='decision')return `<li class="j-step j-decision" id="step-${i}" data-index="${i}" style="--j:${s.tint}">
+      <button class="j-number" data-act="sysStep:${i}" title="Krok ${i}">${number}</button>
+      ${branch(s,prefs.picks,false)}
+      <span class="j-connector">${icon('chevron-down',15)}</span></li>`
     const title=route+(route&&s.headline===endpoint.path?'':`<span class="j-main">${esc(s.headline)}</span>`)+`<code>${esc(s.sub)}</code>`
     const input=s.kind==='start'&&model.plan.input?`<span class="j-input">Treść żądania <code>${esc(model.plan.input)}</code></span>`:''
     return `<li class="j-step j-${s.kind} ${s.business?'':'j-muted'}" style="--j:${s.tint};--svc:${s.accent}" id="step-${i}" data-index="${i}">
@@ -146,7 +234,7 @@ export function journeyView(project,network,dialog){
     let body=''
     if(!choices){
       const summary=shown.map((r,i)=>{
-        const title=['start','finish','remote','reply','message','guard','decision','async','cycle','rules'].includes(r.kind)?
+        const title=r.kind==='decision'?r.sub+' · '+r.headline:['start','finish','remote','reply','message','async','cycle','rules','statement'].includes(r.kind)?
           (r.kind==='start'?'Żądanie HTTP':r.kind==='finish'?r.headline:r.kind==='remote'?'HTTP → '+r.headline:r.kind==='reply'?'Powrót do '+r.target:r.headline)
           :r.kind==='external'?r.title:types[r.id].methods[r.mi].name+'()'
         return `<button class="j-short" data-act="sysStep:${i}" style="--j:${r.tint}" title="${esc(r.headline+' · '+r.sub)}">
@@ -203,6 +291,7 @@ export function journeyView(project,network,dialog){
   }
   function show(id){
     jump=null
+    forks.length=0
     index=id;endpoint=network.endpoints[id];prefs=stateFor(id)
     model=engine.run(endpoint,prefs.picks)
     const {root,plan,result}=model
@@ -221,6 +310,7 @@ export function journeyView(project,network,dialog){
         <div class="j-summary">
           <button data-act="sysOptions" title="Założenia przebiegu">${icon('git-branch',15)} ${name} ${icon('chevron-down',13)}</button>
           <span>${count(shown.length-2)}</span><span class="j-static" title="Przewidywana kolejność na podstawie kodu źródłowego">· Analiza statyczna</span><span class="spacer"></span>
+          <button data-act="sysFold" hidden title="Zwiń wszystkie gałęzie">${icon('fold-vertical',14)} Zwiń gałęzie</button>
           ${btn('sysStep:'+(shown.length-1),'arrow-down','Przejdź do odpowiedzi','j-result',model.truncated?'Niepełna analiza':result.status?'HTTP '+esc(result.status):'Odpowiedź')}</div>
         <ol class="j-diagram">${shown.map(card).join('')}</ol>
       </div>
@@ -229,9 +319,17 @@ export function journeyView(project,network,dialog){
     reader.onscroll=updateOutline
     drawRail()
   }
-  function action(act,id){
+  function action(act,id,arm){
     if(!prefs)return
     switch(act){
+      case 'sysAlt':return toggleBranch(id,arm)
+      case 'sysFold':
+        reader.querySelectorAll('.j-alt[aria-expanded="true"]').forEach(button=>{
+          button.setAttribute('aria-expanded','false')
+          document.getElementById(button.getAttribute('aria-controls')).hidden=true
+        })
+        reader.querySelector('[data-act="sysFold"]').hidden=true
+        return
       case 'sysLogic':case 'sysTechnical':
         prefs.all=act==='sysTechnical'
         show(index)
@@ -258,7 +356,7 @@ export function journeyView(project,network,dialog){
         const {checks,id:typeId,mi}=shown[id]
         const t=types[typeId]
         dialog('Warunki przejścia przez iterację',`<p>${esc(signature(t,t.methods[mi]))} · Oczekiwany wynik każdego warunku dla wybranej ścieżki</p>
-          ${checks.map(o=>`<button class="j-check" data-act="${source(t,o.line)}"><b>${o.site?'true':'false'}</b><code>${esc(o.text)}</code><span>L${o.line}</span></button>`).join('')}`)
+          ${checks.map(o=>`<button class="j-check" data-act="${source(t,o.line)}"><b>${o.site?'false':'true'}</b><code>${esc(o.text)}</code><span>L${o.line}</span></button>`).join('')}`)
         break
       }
       case 'sysReset':prefs.picks.clear();show(index);break

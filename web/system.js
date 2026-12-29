@@ -267,7 +267,7 @@ export function systemView(project,host) {
       case 'sysPair':return connections(id,groups[id].sent.filter(l=>serviceOf(l.to)===i))
       case 'sysConnections':return Number.isFinite(id)?connections(id):host.dialog('Komunikacja między serwisami',internal.map(connectionRow).join('')||'<p>Brak rozpoznanych połączeń między usługami.</p>')
       case 'sysUnknown':return connections(-1,network.transfers.filter(l=>l.target<0))
-      default:return journey.action(act,id)
+      default:return journey.action(act,id,i)
     }
   }
   return {sidebar,show,action,go,initial:lastEndpoint,endpointId:(id,i,route)=>endpoints.findIndex(e=>e.type===id&&e.method===i&&(!route||route===e.verb+' '+e.path))}
