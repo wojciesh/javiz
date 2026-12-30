@@ -22,6 +22,7 @@ public final class Main {
         Map.entry("journey.js","text/javascript"), Map.entry("scenario.js","text/javascript"),
         Map.entry("patterns.js","text/javascript"),
         Map.entry("technology.js","text/javascript"),
+        Map.entry("configuration.js","text/javascript"), Map.entry("configuration.css","text/css"),
         Map.entry("business.js","text/javascript"),
         Map.entry("pattern-view.js","text/javascript"), Map.entry("patterns.css","text/css"),
         Map.entry("ui.js","text/javascript"), Map.entry("icons.svg","image/svg+xml"),

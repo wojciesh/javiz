@@ -3,6 +3,7 @@ import {draw,fit,graphCommand} from './graph.js'
 import {systemView} from './system.js'
 import {confidence} from './patterns.js'
 import {patternView,certaintyBadge} from './pattern-view.js'
+import {configurationView} from './configuration.js'
 
 const token=location.hash.slice(1) || sessionStorage.getItem('javiz')
 if(token) sessionStorage.setItem('javiz',token)
@@ -10,6 +11,7 @@ history.replaceState(null,'',location.pathname)
 const modes={
   journey:['Przepływ','route'],
   patterns:['Wzorce','shapes'],
+  config:['Konfiguracja','sliders-horizontal'],
   system:['System','network'],
   deps:['Zależności','workflow'], flow:['Wywołania','route'], hierarchy:['Hierarchia','git-fork'],
   architecture:['Architektura','boxes']
@@ -18,7 +20,8 @@ const prefs={boiler:false,tests:false,values:false,map:true,...JSON.parse(localS
 const modal=$('#modal'), popup=$('#popup')
 let project,rev,types,files,links,outgoing,incoming,features,patterns,tree,focus,mode,mi,group,side
 let past=[],future=[],expanded=new Set(),expandedNodes=new Set(),direction='both',section='',query='',limit=3
-let sourceState,noticeTimeout,scrollTree=false,system,atlas
+let sourceState,noticeTimeout,scrollTree=false,system,atlas,config
+const inConfig=()=>mode==='config'&&!section
 const inAtlas=()=>mode==='patterns'&&!section&&group!=='catalog'
 function patternWorkspace(){
   const revision=rev
@@ -75,9 +78,11 @@ async function load(path) {
     if(response.status===204)return
     const result=await response.json()
     const previous=path==='refresh'?types[focus]:null
+    const refreshConfig=path==='refresh'&&inConfig()
     const previousEndpoint=previous&&mode==='system'?system.entries[query]:null
     rev=result.rev
     project=result.data
+    config=null
     atlas=null
     ;({types,files,links}=project)
     document.title=project.name+' · Javiz'
@@ -113,6 +118,7 @@ async function load(path) {
       query=prior>=0?prior:system.initial
       mode='system';group='journey';focus=endpoints[query].type;mi=endpoints[query].method
     }
+    if(refreshConfig){mode='config';group='';query='';mi=-1}
     buildTree()
     reveal()
     render()
@@ -215,11 +221,16 @@ function sidebar(){
   document.body.classList.toggle('system-mode',isSystem)
   document.body.classList.toggle('journey-mode',isSystem&&group==='journey')
   document.body.classList.toggle('pattern-mode',inAtlas())
+  document.body.classList.toggle('config-mode',inConfig())
   if(inAtlas()){
     atlas??=patternWorkspace()
     return atlas.sidebar(query)
   }
   atlas?.detach()
+  if(inConfig()){
+    config??=configurationView(project,prefs.tests,()=>{$('#sidebar').hidden=true;tabs()})
+    return config.sidebar()
+  }
   if(isSystem)return system.sidebar(query,group==='journey')
   const container=$('#sidebar'), scroll=$('#tree')?.scrollTop||0
   container.innerHTML=`<div class="pane-title"><strong>Eksplorator</strong><span class="spacer"></span>
@@ -240,8 +251,8 @@ function tabs(){
   $('#tabs').innerHTML=($('#sidebar').hidden?btn('hideTree','panel-left-open','Pokaż eksplorator'):'')+
     Object.entries(modes).filter(([key])=>(key!=='flow'||mode==='flow'))
       .map(([key,[name,glyph]])=>btn('mode:'+key,glyph,name,'tab '+(!section&&active===key?'active':''),'<span>'+name+'</span>')).join('')+
-    '<span class="spacer"></span>'+(systemMode?btn('refresh','refresh-cw','Odśwież indeks','plain'):btn('filters','list-filter','Filtry','filter','<span>Filtry</span>'+icon('chevron-down',13)))+
-    '<div class="divider"></div>'+btn('details','panel-right','Pokaż lub ukryj szczegóły','plain'+(side!==null?' selected':''))+btn('full',document.fullscreenElement?'minimize':'maximize','Pełny ekran','plain')
+    '<span class="spacer"></span>'+(systemMode||inConfig()?btn('refresh','refresh-cw','Odśwież indeks','plain'):btn('filters','list-filter','Filtry','filter','<span>Filtry</span>'+icon('chevron-down',13)))+
+    '<div class="divider"></div>'+(inConfig()?'':btn('details','panel-right','Pokaż lub ukryj szczegóły','plain'+(side!==null?' selected':'')))+btn('full',document.fullscreenElement?'minimize':'maximize','Pełny ekran','plain')
 }
 function status(){
   const all=types.filter(enabled)
@@ -270,12 +281,12 @@ function navigateType(id,i=-1,view='deps'){
 function context(){
   $('.no-services')?.remove()
   const t=types[focus]
-  const crumb=section?featureInfo(section)[0]:mode==='architecture'?group||project.name:mode==='patterns'?'Wzorce w projekcie':t?.name||project.name
-  const prefix=section||['architecture','patterns'].includes(mode)?'':(t?.pkg||'')
+  const crumb=section?featureInfo(section)[0]:inConfig()?project.name:mode==='architecture'?group||project.name:mode==='patterns'?'Wzorce w projekcie':t?.name||project.name
+  const prefix=section||['architecture','patterns','config'].includes(mode)?'':(t?.pkg||'')
   const historyButton=(name,arr,ico,label)=>`<button data-act="${name}" title="${label}" ${arr.length?'':'disabled'}>${icon(ico,16)}</button>`
   $('#context').innerHTML=`<div class="history">${historyButton('back',past,'arrow-left','Wstecz')+historyButton('forward',future,'arrow-right','Dalej')}</div>
     <span class="crumb">${prefix?icon('package',15)+'<span class="truncate">'+esc(prefix)+'</span>'+icon('chevron-right',14):''}
-    ${!section&&t&&!['architecture','patterns'].includes(mode)?mark(t):''}<strong class="truncate">${esc(crumb)}</strong></span>
+    ${inConfig()?icon('folder'):!section&&t&&!['architecture','patterns'].includes(mode)?mark(t):''}<strong class="truncate">${esc(crumb)}</strong></span>
     <span class="spacer"></span>
     ${!section&&t&&['deps','flow','hierarchy'].includes(mode)?btn(sourceAct(t,mi>=0?t.methods[mi].line:t.line),'code-xml','Zobacz kod źródłowy','outline','Kod źródłowy'):''}`
 }
@@ -295,11 +306,12 @@ function view() {
     $('#canvas').hidden=false
     return system.show()
   }
-  const listMode=!!section||mode==='patterns'||mode==='architecture'||mode==='flow'||!types.length
+  const listMode=!!section||inConfig()||mode==='patterns'||mode==='architecture'||mode==='flow'||!types.length
   content.hidden=!listMode
   $('#canvas').hidden=listMode
   if(listMode){
-    if(inAtlas())atlas.show()
+    if(inConfig())config.show()
+    else if(inAtlas())atlas.show()
     else if(section||mode==='patterns') catalog()
     else if(mode==='architecture'||!types.length) architecture()
     else flow()
@@ -614,6 +626,9 @@ function help(){
     <p>Przebieg jest oszacowaniem na podstawie kodu. Rzeczywista kolejność może zależeć od danych, konfiguracji i wykonania zadań równoległych.</p>
     <h4>Mapa systemu</h4>
     <p>Strzałki pokazują kierunek komunikacji między usługami. Kliknij przewód, aby zobaczyć obie strony połączenia, kod i prowadzące do niego endpointy. W przepływie kliknij krok wywołania HTTP lub publikacji wiadomości.</p>
+    <h4>Konfiguracja</h4>
+    <p>Wybierz technologię, moduł, profil albo plik. Rozwiń klucz, żeby porównać jego wartości lub przejść do powiązanych deklaracji. Dopasowanie prefiksu wskazuje możliwą klasę konfiguracji. Zakładki z kodem uwzględniają moduł, niezależnie od profilu i pliku.</p>
+    <p>Javiz pokazuje lokalne deklaracje. Nie pobiera danych z usług ani środowiska procesu i nie wyznacza ostatecznej wartości po uruchomieniu Springa. Maskowanie jest heurystyczne. Przed udostępnieniem zrzutu ekranu sprawdź widoczne dane.</p>
     <h4>Wzorce</h4>
     <p>W menu nazwy projektu wybierz <b>Przykłady 22 wzorców</b>, aby zobaczyć wszystkie grupy z katalogu Refactoring.Guru na przykładach w Javie. Liczniki pokazują liczbę wykrytych rodzajów względem wielkości grupy. Architektura i dane to dodatkowe schematy Javiz.</p>
     <p>Przegląd pokazuje wykryte wzorce i liczbę wystąpień każdego z nich. Rozwiń „Niewykryte wzorce”, aby poznać także pozostałe schematy. Wybierz zakładkę nad diagramem lub kliknij rolę, aby przejść od schematu przez klasy i metody do źródeł.</p>
@@ -635,6 +650,7 @@ function toggle(key){
     atlas?.detach()
     atlas=null
     if(!types.some(enabled)&&types.length){prefs.tests=true;save();notify('Projekt zawiera tylko typy testowe.');return}
+    config=null
     past=[];future=[]
     if(types[focus]&&!enabled(types[focus])){focus=types.find(enabled).id;mi=-1;side=null}
     if(side&&!enabled(types[side.id]))side=null
@@ -648,6 +664,7 @@ function action(text,el){
   const t=types?.[id]
   if(modal.open&&!['prevMatch','nextMatch'].includes(a))modal.close()
   if(a.startsWith('sys'))return system.action(a,id,i)
+  if(inConfig()&&a==='cfg')return config.action(v,i,el)
   switch(a){
     case 'open':case 'refresh':case 'demo':case 'catalog':case 'cinema':case 'cinema-folder':return load(a)
     case 'chooseDemo':return showDialog('Kino Orbita · projekt demonstracyjny',

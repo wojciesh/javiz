@@ -17,6 +17,30 @@ const definitions=[
   ['Jackson','braces','#9ebce8',/^(ObjectMapper|JsonMapper|XmlMapper|YAMLMapper)$/,'Przekształcenia między obiektami i formatami wymiany danych.']
 ].map(([name,glyph,color,match,purpose])=>({name,glyph,color,match,purpose}))
 
+// Niektóre integracje występują tylko w lokalnych ustawieniach.
+const namespaces={
+  Consul:/consul/,
+  Elasticsearch:/^(?:app\.)?es(?:[.\[]|$)|elasticsearch|elastic-search/,
+  Redis:/redis|redisson/,
+  'Pamięć podręczna':/cache|caffeine/,
+  Kafka:/kafka/,
+  RabbitMQ:/rabbitmq|amqp/,
+  JMS:/jms/,
+  'Spring HTTP':/http\.(?:client|clients)|restclient|webclient/,
+  OpenFeign:/feign/,
+  'Spring WS':/webservices/,
+  JDBC:/jdbc|datasource/,
+  JPA:/jpa|hibernate/,
+  JWT:/jwt/,
+  Jackson:/jackson/
+}
+
+export function configTechnologies(key,value='',kind=''){
+  const name=key.toLowerCase().replaceAll('_','.')
+  return definitions.filter(d=>namespaces[d.name]?.test(name)||
+    (d.name==='Consul'&&(kind==='Consul'||(name.startsWith('spring.config.import')&&/consul:/i.test(value)))))
+}
+
 export function technology(name){
   const type=name?.split('<')[0].split('.').at(-1)
   return type&&definitions.find(d=>d.match.test(type))

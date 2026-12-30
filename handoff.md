@@ -120,3 +120,5 @@ v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza h
 1.8 · wznowienie „javiz - start”. Stan tylko handoff. Plan — wspólny parser YAML/properties, Consul KV z repo, .env, Compose, wiązania AST, UI i regresja obu projektów. Commity dev. Bez nowej wizualizacji przed wyborem.
 
 1.8 · Indeks gotowy, build -Test OK. cn 42 pliki/1206 wpisów, dalet 7/281 bez testów. SnakeYAML 2.5 lokalnie, SHA-256 w build.ps1. Dalej UI i testy Edge.
+
+1.8 · Zakładka Konfiguracja gotowa. Edge fixture + cn + dalet OK, 640–1536 px. Karty, moduły, profile, źródła, porównanie, kod. Dalej paczka 1.8.0, regresja, skróty, ZIP.
