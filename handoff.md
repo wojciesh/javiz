@@ -90,3 +90,7 @@ v1.6 · Filtry 5+7+10+4, kanoniczna nazwa Factory Method. Edge design-patterns.m
 v1.6 · 9 dodatkowych implementacji w test/fixtures/pattern-variants, javac 21 + build -Test i nawigacja 78 ról OK. Dalej katalog przykładowy i paczka.
 
 v1.6.0 finał · menu projektu → Przykłady 22 wzorców, pattern-catalog (3 pliki Java). Uzasadnienie → źródło. Nazwy i kolejność Refactoring.Guru 22/22. EXE testy npm, browser, patterns 114+110, system i flows 34+52 OK. Bez testów 6 rodzajów klasycznych konektor, 8 indeksator. Statyczne heurystyki. ZIP build\1.6.0 zweryfikowany (188 wpisów), podglądy obok, skróty zaktualizowane, CHANGES 6 sekcji i 2 linki OK. Próbki bez zmian.
+
+v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza harmonogramów i wątków, tematyczne demo z wyborem w dialogu, audyt detektorów na obu próbkach i poziom pewności. Commity etapami.
+
+1.7 · Launches + program.triggers, 12 wejść w test/fixtures/tasks. build -Test OK. Wstępnie 28+93 poza HTTP. Dalej panel i scenariusze.

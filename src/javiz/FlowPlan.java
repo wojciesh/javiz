@@ -9,7 +9,9 @@ import static javiz.Model.*;
 
 /** Uporządkowany zapis instrukcji. Pojedyncze wystąpienia wywołania zachowują własne miejsce w programie. */
 final class FlowPlan {
-    record Program(List<Procedure> methods,List<Target> targets) {}
+    record Program(List<Procedure> methods,List<Target> targets,List<Trigger> triggers) {}
+    record Trigger(int type,int method,String group,String label,String detail,int line,List<Op> body) {}
+    private final List<Trigger> triggers=new ArrayList<>();
     record Target(int type,int method) {}
     record Procedure(int type,int method,int line,String summary,String input,String status,List<Op> body) {}
     record Op(String kind,int line,String text,int site,List<Arm> arms) {}
@@ -22,7 +24,7 @@ final class FlowPlan {
     private static final Pattern REMOTE=Pattern.compile("uri|retrieve|exchange|exchangeToMono|exchangeToFlux|getForObject|getForEntity|postForEntity|postForObject|patchForObject|send|convertAndSend|sendAsync|get|put|post|patch|delete");
     private static final Pattern RECEIVER=Pattern.compile("(?i).*(Client|Gateway|Service|Facade|Manager|Validator|Repository|Dao|Port|Publisher|Producer|Sender|Store|Adapter|Template|Operations|Resolver|Processor|Handler|Storage|Enricher|UseCase|Patcher|Policy|Calculator|Registry|Provider|Factory|Executor)(<.*>)?");
 
-    Program program(){return new Program(methods,targets);}
+    Program program(){return new Program(methods,targets,triggers);}
     void bind(int reference,int type,int method) {
         Integer site=references.get(reference);
         if(site!=null)targets.set(site,new Target(type,method));
@@ -85,7 +87,7 @@ final class FlowPlan {
         return shortText(sentence,150);
     }
     void read(Type type,int mi,MethodTree method,ToIntFunction<Tree> line,Map<Tree,Integer> sites,
-              Map<String,String> fields,String src,int start){
+              Map<String,String> fields,String src,int start,ClassTree owner,java.util.function.BiFunction<String,Integer,Integer> reference){
         String status="",input="";
         for(AnnotationTree a:method.getModifiers().getAnnotations())
             if(SystemIndex.ann(a).equals("ResponseStatus"))status=code(SystemIndex.value(a,"value","code"));
@@ -96,15 +98,30 @@ final class FlowPlan {
         }
         int declaration=line.applyAsInt(method.getReturnType()==null?method:method.getReturnType());
         List<Op> body=new ArrayList<>();
-        new Scan(line,sites,fields).scan(method.getBody(),body);
+        Launches launches=new Launches(owner,fields);
+        launches.declarations(method,type,line,(group,label,detail,at)->
+            triggers.add(new Trigger(type.id(),mi,group,label,detail,at,null)));
+        Scan scan=new Scan(line,sites,fields,launches,(launch,at,steps)->{
+            if(!launch.target().isEmpty()){
+                int ref=reference.apply(launch.target(),at);
+                steps.add(new Op("invoke",at,"run",site(ref),List.of()));
+            }
+            triggers.add(new Trigger(type.id(),mi,launch.group(),shortText(launch.label(),90),shortText(launch.detail(),220),at,steps));
+        });
+        scan.scan(method.getBody(),body);
         methods.add(new Procedure(type.id(),mi,declaration,summary(method,src,start),input,status,body));
     }
 
+    private interface Register {void accept(Launches.Launch launch,int at,List<Op> steps);}
     private final class Scan extends TreeScanner<Void,List<Op>> {
         private final ToIntFunction<Tree> position;
         private final Map<Tree,Integer> sites;
         private final Map<String,String> fields;
-        Scan(ToIntFunction<Tree> line,Map<Tree,Integer> sites,Map<String,String> fields){
+        private final Launches launches;
+        private final Register register;
+        Scan(ToIntFunction<Tree> line,Map<Tree,Integer> sites,Map<String,String> fields,Launches launches,Register register){
+            this.launches=launches;
+            this.register=register;
             this.position=line;
             this.sites=sites;
             this.fields=fields;
@@ -163,6 +180,8 @@ final class FlowPlan {
             return null;
         }
         @Override public Void visitVariable(VariableTree t,List<Op> ops){
+            launches.variable(t);
+            if(t.getInitializer() instanceof LambdaExpressionTree||t.getInitializer() instanceof MemberReferenceTree)return null;
             if(t.getInitializer() instanceof ConditionalExpressionTree ternary){
                 String yes=status(ternary.getTrueExpression()),no=status(ternary.getFalseExpression());
                 if(!yes.isEmpty()&&!no.isEmpty()){
@@ -321,6 +340,7 @@ final class FlowPlan {
             iteration(t,t.getCondition(),body,ops);return null;
         }
         @Override public Void visitNewClass(NewClassTree t,List<Op> ops){
+            if(Spring.simple(t.getIdentifier().toString()).equals("Thread"))return null;
             scan(t.getEnclosingExpression(),ops);scan(t.getArguments(),ops);
             if(sites.containsKey(t))ops.add(new Op("new",line(t),t.getIdentifier().toString(),site(sites.get(t)),List.of()));
             return null;
@@ -339,6 +359,12 @@ final class FlowPlan {
                 receiver=select.getExpression().toString().replaceFirst("^this\\.","");
                 method=select.getIdentifier().toString();
                 if(Set.of("log","logger","LOGGER","LOG").contains(receiver))return null;
+                Launches.Launch launch=launches.registration(t,select);
+                if(launch!=null){
+                    register.accept(launch,line(t),collect(launch.body()));
+                    ops.add(step("async",t,launch.label()));
+                    return null;
+                }
                 // W Javie najpierw obliczany jest odbiorca i argumenty od lewej do prawej.
                 scan(select.getExpression(),ops);
             } else method=t.getMethodSelect().toString();

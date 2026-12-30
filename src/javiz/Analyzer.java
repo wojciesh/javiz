@@ -206,7 +206,11 @@ final class Analyzer {
                     Body body=new Body(type,mi,vars,feats);
                     body.scan(m.getBody(),null);
                     if(!files.get(file).test())
-                        flow.read(type,mi,m,this::line,body.sites,vars,sources.get(file),(int)positions.getStartPosition(unit,m));
+                        flow.read(type,mi,m,this::line,body.sites,vars,sources.get(file),(int)positions.getStartPosition(unit,m),
+                                tree,(target,at)->{
+                                    references.add(new Reference(id,target.equals("this")?type.qualified():target,"call","run",at,mi,0));
+                                    return references.size()-1;
+                                });
                 } else if (member instanceof VariableTree v) {
                     new Body(type,-1,new HashMap<>(fields),type.features()).scan(v.getInitializer(),null);
                 } else if (member instanceof BlockTree) {
@@ -257,6 +261,8 @@ final class Analyzer {
                 ref(type.id(),n.getIdentifier(),"new",n.getIdentifier().toString(),mi);
                 if(sites.get(n)==references.size())sites.remove(n);
                 threads(feats,n.getIdentifier().toString(),line(n));
+                MethodTree task=Launches.anonymousTask(n);
+                if(task!=null)scan(task.getBody(),p);
                 return super.visitNewClass(n,p);
             }
             @Override public Void visitMethodInvocation(MethodInvocationTree call, Void p) {

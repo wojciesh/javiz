@@ -19,6 +19,20 @@ public final class AnalyzerTest {
         assert controller.methods().get(1).features().getFirst().detail().equals("GET /api/orders/{id}");
         assert type(demo,"com.example.orders.model.Order").methods().stream().anyMatch(m->m.name().equals("getTotal")&&m.boiler());
         assert type(demo,"com.example.orders.service.OrderService").patterns().stream().anyMatch(f->f.kind().equals("Architektura warstwowa"));
+        var tasks=new Analyzer().analyze(Path.of("test/fixtures/tasks"),false).index().program();
+        var starts=tasks.triggers();
+        assert starts.size()==12 : starts;
+        assert starts.stream().filter(x->x.group().equals("schedule")).count()==5;
+        assert starts.stream().anyMatch(x->x.detail().contains("expiry.delay"));
+        var callbacks=starts.stream().filter(x->x.body()!=null).toList();
+        assert callbacks.size()==7;
+        for(var start:callbacks){
+            assert start.body().size()==1 : start;
+            var op=start.body().getFirst();
+            assert !op.text().equals("ignore")&&tasks.targets().get(op.site()).method()>=0 : start;
+        }
+        assert tasks.methods().stream().filter(p->p.method()==4).findFirst().orElseThrow().body()
+                .stream().filter(o->o.kind().equals("async")).count()==7;
         Path dir=Files.createTempDirectory("javiz-test-");
         try {
             Map<String,String> fixture=Map.of(
