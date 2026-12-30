@@ -86,3 +86,5 @@ v1.6 · 12/22, wszystkie strukturalne, PatternTest + browser demo i 5 usług OK.
 v1.6 · 22/22 w test/fixtures/patterns. 26 wystąpień demonstracyjnych. PatternTest, Edge patterns.mjs OK, 114 indeksator + 110 konektor. Dalej grupy, weryfikacja ról i paczka.
 
 v1.6 · Filtry 5+7+10+4, kanoniczna nazwa Factory Method. Edge design-patterns.mjs 26 diagramów x 3 role → kod OK. Dalej dodatkowe odmiany wzorców i regresja.
+
+v1.6 · 9 dodatkowych implementacji w test/fixtures/pattern-variants, javac 21 + build -Test i nawigacja 78 ról OK. Dalej katalog przykładowy i paczka.

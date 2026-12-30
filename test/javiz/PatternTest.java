@@ -55,6 +55,14 @@ public class PatternTest {
             assert found.equals(Set.of(entry.getValue().split(" "))) : entry+" wykryto "+found;
         }
         for (Type t:index.types()) if(t.name().startsWith("Fake")) assert t.patterns().isEmpty() : t.name()+t.patterns();
+        Index variants=new Analyzer().analyze(Path.of("test/fixtures/pattern-variants"),false).index();
+        assert variants.warnings().isEmpty();
+        Map<String,String> extra=Map.of("Invoice","Memento","InvoiceBuilder","Builder","Results","Iterator",
+            "Clock","Singleton","Store","Singleton","ReaderProxy","Proxy","SizeAdapter","Adapter","Clear","Command","Tag","Visitor");
+        for (var entry:extra.entrySet()) {
+            Type t=variants.types().stream().filter(c->c.name().equals(entry.getKey())).findFirst().orElseThrow();
+            assert t.patterns().stream().anyMatch(f->f.kind().equals(entry.getValue())) : entry+" / "+t.patterns();
+        }
         System.out.println("Katalog OK · "+expected.size()+" wzorców, role, źródła i przykłady negatywne");
     }
 }

@@ -71,18 +71,21 @@ final class DesignPatterns {
                     List.of(type(t,"Typ kopiowanego obiektu")),List.of(op.named("Operacja kopiowania")),
                     List.of(new Evidence(t.id(),op.index,op.method.line(),how,op.result())));
             }
-            if (op.name().equals("build") && !op.isStatic && !op.created.isEmpty() &&
+            if (op.name().matches("build|getResult|getProduct") && !op.isStatic && !op.abstractMethod &&
                     t.patterns().stream().noneMatch(p->p.kind().equals("Builder"))) {
                 Type product=resultType(op);
-                List<Evidence> setters=f.methods.stream().filter(m->m.result().equals(t.name())&&m.returned.contains("this"))
+                boolean builderName=t.name().endsWith("Builder")||f.parents.stream().anyMatch(p->p.endsWith("Builder"));
+                List<Evidence> setters=f.methods.stream().filter(m->m.result().equals(t.name())&&m.returned.contains("this")||
+                    builderName&&!m.params.isEmpty()&&m.name().matches("(set|with|add)[A-Z].*"))
                     .map(m->m.at("Konfiguracja obiektu")).toList();
-                if (product!=null && (!setters.isEmpty()||t.name().endsWith("Builder"))) {
+                boolean stored=t.fields().stream().anyMatch(a->op.returned.contains(a.name())&&raw(a.type()).equals(op.result()));
+                if (product!=null && (!op.created.isEmpty()||stored) && (!setters.isEmpty()||builderName)) {
                     List<Evidence> builder=new ArrayList<>(setters);
                     builder.add(op.at("Budowanie produktu"));
                     List<Evidence> callers=in(t).stream().filter(l->l.kind().equals("new")||l.kind().equals("call"))
                         .map(l->usage(l,"Użycie budowniczego")).toList();
-                    add(t,"Builder","Metoda build() tworzy produkt po skonfigurowaniu budowniczego.",op.method.line(),
-                        callers,builder,List.of(type(product,"Produkt zwracany przez build()")));
+                    add(t,"Builder",op.name()+"() dostarcza produkt po skonfigurowaniu budowniczego.",op.method.line(),
+                        callers,builder,List.of(type(product,"Produkt zwracany przez "+op.name()+"()")));
                 }
             }
             if (op.abstractMethod && resultType(op)!=null) factories.add(op);
@@ -125,6 +128,12 @@ final class DesignPatterns {
         List<Operation> constructors=f.methods.stream().filter(m->m.method.returns().isEmpty()).toList();
         if (constructors.isEmpty()||constructors.stream().anyMatch(m->!m.method.access().equals("private"))) return;
         List<Evidence> locked=constructors.stream().map(m->m.at("Prywatny konstruktor")).toList();
+        if (f.publicInstances.size()==1) {
+            Field one=f.publicInstances.getFirst();
+            add(t,"Singleton","Prywatna konstrukcja i publiczna stała typu "+t.name()+".",one.line(),locked,
+                List.of(field(t,one,"Wspólna instancja")),List.of(field(t,one,"Dostęp do stałej przez typ")));
+            return;
+        }
         for (Operation op:f.methods) {
             if (!op.isStatic||!op.result().equals(t.name())||op.method.access().equals("private")) continue;
             List<Type> holders=new ArrayList<>(List.of(t));
@@ -189,25 +198,33 @@ final class DesignPatterns {
             }
             Type dependency=target(t,f);
             if (dependency==null||uses.isEmpty()) continue;
-            if (parents.contains(dependency) && !chainField(t,f)) {
+            Type contract=parents.stream().filter(p->p==dependency||bases(dependency).contains(p)).findFirst().orElse(null);
+            if (t.name().endsWith("Adapter") && contract==null && !parents.isEmpty() &&
+                    t.patterns().stream().noneMatch(p->p.kind().equals("Adapter"))) {
+                List<Operation> translated=uses.stream().filter(m->parents.stream().anyMatch(p->ops(p).stream().anyMatch(m::overrides))).toList();
+                if (!translated.isEmpty()) add(t,"Adapter","Podklasa przekłada odziedziczoną operację na wywołanie przez pole "+f.name()+".",
+                    f.line(),declarations(parents,"Dostosowywany kontrakt"),methods(translated,"Przekład operacji"),
+                    List.of(type(dependency,"Dostosowywana zależność")));
+            }
+            if (contract!=null && !chainField(t,f)) {
                 List<Operation> forwarded=uses.stream().filter(m->m.invokes(f.name(),m.name()) &&
-                    ops(dependency).stream().anyMatch(m::overrides)).toList();
+                    ops(contract).stream().anyMatch(m::overrides)).toList();
                 if (forwarded.isEmpty()) continue;
                 boolean proxy=t.name().endsWith("Proxy")||!t.name().endsWith("Decorator")&&
                     forwarded.stream().anyMatch(m->m.guarded||m.assigned.contains(f.name()));
-                List<Type> targets=children(dependency).stream().filter(c->c!=t&&!info(c).abstractType&&
+                List<Type> targets=contract!=dependency?List.of(dependency):children(dependency).stream().filter(c->c!=t&&!info(c).abstractType&&
                     c.fields().stream().noneMatch(a->raw(a.type()).equals(dependency.name()))).toList();
                 List<Evidence> wrapped=targets.isEmpty()?List.of(field(t,f,"Pole obiektu docelowego")):
                     declarations(targets,"Możliwa implementacja obiektu docelowego");
                 add(t,proxy?"Proxy":"Decorator",proxy?
                     "Pośrednik kontroluje dostęp i przekazuje operację przez pole "+f.name()+".":
                     "Klasa opakowuje obiekt tego samego kontraktu i deleguje do niego operację.",
-                    f.line(),List.of(type(dependency,"Wspólny kontrakt")),methods(forwarded,"Przekazanie do "+f.name()),wrapped);
-                specialized.add(dependency.id());
+                    f.line(),List.of(type(contract,"Wspólny kontrakt")),methods(forwarded,"Przekazanie do "+f.name()),wrapped);
+                specialized.add(contract.id());
             } else if (info(dependency).abstractType && !children(dependency).isEmpty() && !children(t).isEmpty()
-                    && !parents.contains(dependency)) {
+                    && contract==null) {
                 List<Type> refinements=children(t).stream().filter(c->!info(c).abstractType).toList();
-                if (refinements.isEmpty()||(!info(t).abstractType&&refinements.size()<2)) continue;
+                if (refinements.isEmpty()||(!info(t).abstractType&&refinements.size()<2&&children(dependency).size()<2)) continue;
                 List<Evidence> implementations=new ArrayList<>(List.of(type(dependency,"Kontrakt wykonawcy")));
                 implementations.addAll(declarations(children(dependency),"Wariant wykonawcy"));
                 add(t,"Bridge","Hierarchia abstrakcji deleguje przez pole "+f.name()+" do niezależnej hierarchii implementacji.",
@@ -269,8 +286,8 @@ final class DesignPatterns {
             if (!named && (!action.params.isEmpty() || contract.name().endsWith("Strategy") ||
                 t.patterns().stream().anyMatch(p->p.kind().equals("Decorator")||p.kind().equals("Proxy")))) continue;
             List<Evidence> recipients=new ArrayList<>();
-            for (Field f:t.fields()) {
-                Type receiver=target(t,f);
+            for (Type owner:List.of(t,contract)) for (Field f:owner.fields()) {
+                Type receiver=target(owner,f);
                 if (receiver==null||receiver==contract||info(receiver).abstractType&&receiver.name().endsWith("Command")) continue;
                 for (Call c:action.calls) if(c.receiver().equals(f.name())) {
                     Operation handler=ops(receiver).stream().filter(m->m.name().equals(c.name())).findFirst().orElse(null);
@@ -293,7 +310,7 @@ final class DesignPatterns {
 
     private void iterator(Type t) {
         if (info(t).abstractType) return;
-        List<Operation> advance=ops(t).stream().filter(m->m.name().equals("next")&&m.params.isEmpty()).toList();
+        List<Operation> advance=ops(t).stream().filter(m->m.name().matches("next|getNext")&&m.params.isEmpty()).toList();
         List<Operation> check=ops(t).stream().filter(m->m.name().equals("hasNext")&&m.params.isEmpty()).toList();
         if (advance.isEmpty()||check.isEmpty()) return;
         List<Evidence> creators=new ArrayList<>();
@@ -304,7 +321,7 @@ final class DesignPatterns {
         }
         if (creators.isEmpty()&&info(t).parents.stream().noneMatch(p->p.endsWith("Iterator"))) return;
         if (creators.isEmpty()&&t.outer()>=0) creators.add(type(types.get(t.outer()),"Klasa zawierająca iterator"));
-        add(t,"Iterator","Obiekt udostępnia hasNext() i next() do przejścia po elementach.",
+        add(t,"Iterator","Obiekt udostępnia hasNext() i "+advance.getFirst().name()+"() do przejścia po elementach.",
             advance.getFirst().method.line(),creators,methods(check,"Sprawdzenie kolejnego elementu"),methods(advance,"Pobranie elementu i przesunięcie pozycji"));
     }
 
@@ -338,6 +355,15 @@ final class DesignPatterns {
             if (!save.name().matches("(?i)(save|snapshot|checkpoint|backup|createMemento|createSnapshot|getState|saveState|saveToMemento).*")) continue;
             Type snapshot=resultType(save);
             if (snapshot==null||!save.created.contains(snapshot.name())) continue;
+            // Migawka może sama przechowywać referencję do obiektu, który odtwarza.
+            for (Field owner:snapshot.fields()) if (target(snapshot,owner)==t) {
+                for (Operation restore:delegates(snapshot,owner)) {
+                    if (!restore.name().matches("restore|restoreState|undo|rollback")) continue;
+                    add(t,"Memento","Migawka "+snapshot.name()+" przywraca stan obiektu przez "+restore.name()+"().",
+                        save.method.line(),List.of(save.named("Zapis stanu")),List.of(type(snapshot,"Typ migawki")),
+                        List.of(restore.named("Odtworzenie przez migawkę")));
+                }
+            }
             for (Operation restore:ops(t)) {
                 if (!restore.name().matches("(?i)(restore|recover|rollback|undo|setState|loadState|revert).*")||
                     !restore.params.contains(snapshot.name()))continue;

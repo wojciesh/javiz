@@ -30,7 +30,7 @@ export const shapes={
     example:['Kolejka utworów','Playlista tworzy iterator dla obecnego odtwarzania.',
       'Iterator sprawdza, czy pozostał kolejny utwór.','Pobranie utworu przesuwa pozycję do przodu.'],
     roles:[['Źródło','Tworzy iterator dla wybranej sekwencji.','list'],['Iterator','Pamięta pozycję i sprawdza dostępność elementu.','route'],
-      ['Kolejny element','Operacja next() pobiera element i przesuwa pozycję.','arrow-right']],edges:['tworzy','pobiera']
+      ['Kolejny element','Pobranie elementu przesuwa pozycję iteratora.','arrow-right']],edges:['tworzy','pobiera']
   },
   'Mediator':{
     glyph:'network',

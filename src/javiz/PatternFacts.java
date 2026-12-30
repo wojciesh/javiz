@@ -14,6 +14,7 @@ final class PatternFacts {
     record Call(String receiver, String name, int line, boolean passesThis) {}
     final Set<String> parents = new HashSet<>();
     final List<Field> shared = new ArrayList<>(), constants = new ArrayList<>();
+    final List<Field> publicInstances = new ArrayList<>();
     final List<Operation> methods = new ArrayList<>();
     final boolean abstractType;
 
@@ -26,6 +27,9 @@ final class PatternFacts {
             if (member instanceof VariableTree v && v.getType()!=null) {
                 Field f = type.fields().get(field++);
                 if (v.getModifiers().getFlags().contains(Modifier.STATIC)) shared.add(f);
+                if (v.getModifiers().getFlags().containsAll(Set.of(Modifier.STATIC,Modifier.PUBLIC,Modifier.FINAL)) &&
+                        raw(f.type()).equals(type.name()) && v.getInitializer() instanceof NewClassTree && !type.kind().equals("enum"))
+                    publicInstances.add(f);
                 if (type.kind().equals("enum") && v.getInitializer() instanceof NewClassTree n &&
                     raw(f.type()).equals(type.name()) && n.getIdentifier().toString().equals(type.name())) constants.add(f);
             } else if (member instanceof MethodTree m) {
@@ -45,6 +49,7 @@ final class PatternFacts {
         final Set<String> created = new HashSet<>(), assigned = new HashSet<>(), returned = new HashSet<>();
         final List<String> params;
         final Set<String> iterated=new HashSet<>();
+        final Map<String,String> aliases=new HashMap<>();
         boolean guarded, copyConstructor;
 
         Operation(Type type, int index, MethodTree tree, ToIntFunction<Tree> line) {
@@ -66,6 +71,11 @@ final class PatternFacts {
                     iterated.add(key(t.getExpression()));
                     return super.visitEnhancedForLoop(t,p);
                 }
+                @Override public Void visitVariable(VariableTree t,Void p) {
+                    String source=key(t.getInitializer());
+                    if (!source.isEmpty()) aliases.put(t.getName().toString(),source);
+                    return super.visitVariable(t,p);
+                }
                 @Override public Void visitAssignment(AssignmentTree t,Void p) {
                     assigned.add(key(t.getVariable()));
                     return super.visitAssignment(t,p);
@@ -80,7 +90,10 @@ final class PatternFacts {
                 }
                 @Override public Void visitReturn(ReturnTree t,Void p) {
                     String result=key(t.getExpression());
-                    if (!result.isEmpty()) returned.add(result);
+                    if (!result.isEmpty()) {
+                        returned.add(result);
+                        if (aliases.containsKey(result)) returned.add(aliases.get(result));
+                    }
                     return super.visitReturn(t,p);
                 }
                 @Override public Void visitMemberReference(MemberReferenceTree t,Void p) {
