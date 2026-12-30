@@ -6,6 +6,16 @@ import static javiz.Model.*;
 
 public class PatternTest {
     private static final Map<String,String> expected=Map.ofEntries(
+        Map.entry("Chain of Responsibility","Rule"),
+        Map.entry("Command","Save"),
+        Map.entry("Iterator","Cursor"),
+        Map.entry("Mediator","ChatRoom"),
+        Map.entry("Memento","Notebook"),
+        Map.entry("Observer","Channel"),
+        Map.entry("State","Session"),
+        Map.entry("Strategy","Rate"),
+        Map.entry("Template Method","ImportJob"),
+        Map.entry("Visitor","Paragraph"),
         Map.entry("Adapter","SmsAdapter"),
         Map.entry("Bridge","Remote"),
         Map.entry("Composite","Group"),

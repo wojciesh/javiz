@@ -82,3 +82,5 @@ v1.6 · start dev 7e29300. Refactoring.Guru katalog 22 (5+7+10). Javiz obsługuj
 v1.6 · 5 kreacyjnych. PatternFacts skan AST, DesignPatterns po rozwiązaniu typów, Finding.roles → źródła. Test PatternTest i build -Test OK. Dalej strukturalne.
 
 v1.6 · 12/22, wszystkie strukturalne, PatternTest + browser demo i 5 usług OK. Dalej behawioralne.
+
+v1.6 · 22/22 w test/fixtures/patterns. 26 wystąpień demonstracyjnych. PatternTest, Edge patterns.mjs OK, 114 indeksator + 110 konektor. Dalej grupy, weryfikacja ról i paczka.

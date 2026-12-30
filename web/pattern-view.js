@@ -149,7 +149,8 @@ export function patternView(project,tests,host){
     const item=slot.items[j]
     const selected=!current.study&&i===state.slot&&state.items[i]===j
     const p=item?.sites[state.items[i]===j?state.sites[i]:matchingSite(item,i)]
-    const title=slot.min>1?(current.kind==='Facade'?'Komponent ':current.kind==='Abstract Factory'?'Produkt ':'Wariant ')+(j+1):slot.title
+    const singular={'Facade':'Komponent','Abstract Factory':'Produkt','State':'Stan','Mediator':'Uczestnik'}
+    const title=slot.min>1?(singular[current.kind]||'Wariant')+' '+(j+1):slot.title
     const hint=current.study?slot.description:!item?'Brak w indeksie':!level?slot.description:
       level>=2?place(p):item.note||''
     const label=!level?title:item?.name||title

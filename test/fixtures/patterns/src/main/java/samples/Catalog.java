@@ -110,3 +110,108 @@ class FakeProxy implements Picture {
 }
 class FakeComposite { List<Shape> items; }
 class FakeBridge { Device device; }
+
+abstract class Rule {
+    Rule next;
+    void handle() { if (next != null) next.handle(); }
+}
+class First extends Rule {}
+class Last extends Rule {}
+
+interface Task { void execute(); }
+class Save implements Task {
+    Disk disk;
+    public void execute() { disk.write(); }
+}
+class Disk { void write() {} }
+class Shortcut { void press(Task task) { task.execute(); } }
+
+class Range implements Iterable<Integer> {
+    public Iterator<Integer> iterator() { return new Cursor(); }
+}
+class Cursor implements Iterator<Integer> {
+    int pos;
+    public boolean hasNext() { return pos<4; }
+    public Integer next() { return pos++; }
+}
+
+class ChatRoom {
+    Editor editor;
+    Inbox inbox;
+    void send(String msg) { inbox.receive(msg); editor.clear(); }
+    void reset() { editor.clear(); }
+}
+class Editor {
+    ChatRoom room;
+    void submit(String msg) { room.send(msg); }
+    void clear() {}
+}
+class Inbox {
+    ChatRoom room;
+    void receive(String msg) {}
+    void close() { room.reset(); }
+}
+record Snapshot(String text) {}
+class Notebook {
+    String value;
+    Snapshot save() { return new Snapshot(value); }
+    void restore(Snapshot s) { value=s.text(); }
+}
+
+record Price(int cents) {}
+interface Subscriber { void update(Price value); }
+class Ticker implements Subscriber { public void update(Price value) {} }
+class Channel {
+    List<Subscriber> clients=new ArrayList<>();
+    void join(Subscriber listener) { clients.add(listener); }
+    void publish(Price p) { for (Subscriber s:clients) s.update(p); }
+}
+
+interface Phase { void handle(Session ctx); }
+class Session {
+    Phase phase=new Open();
+    void switchTo(Phase value) { phase=value; }
+    void act() { phase.handle(this); }
+}
+class Open implements Phase { public void handle(Session ctx) { ctx.switchTo(new Closed()); } }
+class Closed implements Phase { public void handle(Session ctx) {} }
+
+interface Rate { int quote(); }
+class Free implements Rate { public int quote() { return 0; } }
+class Paid implements Rate { public int quote() { return 20; } }
+class Basket {
+    Rate rate;
+    int total() { return rate.quote(); }
+}
+abstract class ImportJob {
+    final void run() { fetch(); parse(); }
+    void fetch() {}
+    abstract void parse();
+}
+class ReadCsv extends ImportJob { void parse() {} }
+
+interface Layout {
+    void visit(Paragraph item);
+    void visit(Heading item);
+}
+class Paragraph { void accept(Layout render) { render.visit(this); } }
+class Heading {}
+class Pdf implements Layout {
+    public void visit(Paragraph item) {}
+    public void visit(Heading item) {}
+}
+class FakeVisitor { void visit(Paragraph item) {} }
+class FakeIterator { boolean hasNext() { return false; } }
+class FakeCommand { void execute() {} }
+class FakeMediator { Editor editor; Inbox inbox; }
+class FakeMemento { Snapshot save() { return new Snapshot(""); } }
+class FakeState { Phase phase; void act() {} }
+class FakeChain { FakeChain next; void handle() {} }
+abstract class FakeTemplate { abstract void parse(); void run() {} }
+enum FakeErrorCode { INVALID_INPUT }
+interface TransactionScope { void execute(Runnable job); }
+class FakeTransaction implements TransactionScope {
+    Disk disk;
+    public void execute(Runnable job) { job.run(); disk.write(); }
+}
+class Service { void flush(TransactionScope tx) { tx.execute(() -> {}); } }

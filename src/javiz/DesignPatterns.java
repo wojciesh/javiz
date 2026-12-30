@@ -30,6 +30,7 @@ final class DesignPatterns {
         for (Type t:types) {
             creation(t);
             structure(t);
+            behavior(t);
         }
         // Dwie implementacje same w sobie są słabszą wskazówką niż rozpoznana relacja ról.
         for(int id:specialized) types.get(id).patterns().removeIf(p->p.kind().equals("Strategy"));
@@ -85,7 +86,7 @@ final class DesignPatterns {
                 }
             }
             if (op.abstractMethod && resultType(op)!=null) factories.add(op);
-            if (t.name().endsWith("Factory") && !op.abstractMethod && !op.result().equals("void") &&
+            if (t.name().endsWith("Factory") && !op.method.annotations().contains("Bean") && !op.abstractMethod && !op.result().equals("void") &&
                     (op.created.contains(op.result()) || !op.created.isEmpty() && op.name().matches("(create|make|build|new).*")))
                 t.patterns().add(new Finding("Metoda wytwórcza",op.name()+"() tworzy obiekt typu "+op.method.returns()+".",op.method.line()));
         }
@@ -107,15 +108,17 @@ final class DesignPatterns {
                 overrides,List.of(factory.named("Metoda wytwórcza")),List.of(type(product,"Zwracany kontrakt")));
         }
         if (products.stream().map(Evidence::type).distinct().count()>=2 &&
-                variants.stream().anyMatch(v->variants.stream().filter(o->o.type()==v.type()).count()>=2))
+                variants.stream().anyMatch(v->variants.stream().filter(o->o.type()==v.type()).count()>=2)) {
             add(t,"Abstract Factory","Implementacja wytwarza co najmniej dwa różne rodzaje produktów wspólnej rodziny.",
                 t.line(),variants,creators,products);
+            specialized.add(t.id());
+        }
     }
 
     private void singleton(Type t,PatternFacts f) {
-        if (f.constants.size()==1) {
+        if (f.constants.size()==1 && f.constants.getFirst().name().matches("(?i)instance|singleton")) {
             Field one=f.constants.getFirst();
-            add(t,"Singleton","Typ wyliczeniowy ma jedną stałą.",t.line(),List.of(type(t,"Konstrukcja ograniczona przez enum")),
+            add(t,"Singleton","Typ wyliczeniowy udostępnia pojedynczą instancję przez "+one.name()+".",t.line(),List.of(type(t,"Konstrukcja ograniczona przez enum")),
                 List.of(field(t,one,"Jedyna stała enum")),List.of(field(t,one,"Dostęp do stałej przez typ")));
             return;
         }
@@ -225,6 +228,211 @@ final class DesignPatterns {
                 add(t,"Flyweight",op.name()+"() współdzieli obiekty typu "+value.name()+" pod kluczem w puli "+name+".",
                     op.method.line(),List.of(field(t,pool,"Pula obiektów")),List.of(op.named("Wyszukanie lub utworzenie obiektu")),
                     List.of(type(value,"Współdzielony obiekt")));
+            }
+        }
+    }
+
+    private void behavior(Type t) {
+        chain(t);
+        command(t);
+        iterator(t);
+        mediator(t);
+        memento(t);
+        observer(t);
+        state(t);
+        template(t);
+        visitor(t);
+    }
+
+    private void chain(Type t) {
+        for (Field f:t.fields()) {
+            Type link=raw(f.type()).equals(t.name())?t:target(t,f);
+            if (link==null||!(link==t||bases(t).contains(link))||!chainField(t,f)) continue;
+            List<Operation> pass=ops(t).stream().filter(m->m.calls.stream().anyMatch(c->c.receiver().equals(f.name())
+                && (c.name().equals(m.name())||c.name().matches("handle|process|check|filter|doFilter")))).toList();
+            if (pass.isEmpty()) continue;
+            List<Type> handlers=children(link).stream().filter(h->h!=t).toList();
+            List<Evidence> successors=handlers.isEmpty()?List.of(field(t,f,"Odwołanie do następnego ogniwa")):
+                declarations(handlers,"Możliwe ogniwo w łańcuchu");
+            add(t,"Chain of Responsibility","Ogniwo przekazuje żądanie przez pole "+f.name()+" do kolejnego obiektu wspólnego typu.",
+                f.line(),List.of(type(link,"Wspólny typ obsługi")),methods(pass,"Przekazanie do następnego ogniwa"),successors);
+            specialized.add(link.id());
+        }
+    }
+
+    private void command(Type t) {
+        for (Type contract:bases(t)) for (Operation action:ops(t)) {
+            if (!action.name().matches("execute|run|perform|invoke|apply|undo")||action.abstractMethod||
+                ops(contract).stream().noneMatch(action::overrides)) continue;
+            boolean named=contract.name().endsWith("Command")||t.name().endsWith("Command");
+            // Samo execute(callback) to również popularna sygnatura usług i strategii.
+            if (!named && (!action.params.isEmpty() || contract.name().endsWith("Strategy") ||
+                t.patterns().stream().anyMatch(p->p.kind().equals("Decorator")||p.kind().equals("Proxy")))) continue;
+            List<Evidence> recipients=new ArrayList<>();
+            for (Field f:t.fields()) {
+                Type receiver=target(t,f);
+                if (receiver==null||receiver==contract||info(receiver).abstractType&&receiver.name().endsWith("Command")) continue;
+                for (Call c:action.calls) if(c.receiver().equals(f.name())) {
+                    Operation handler=ops(receiver).stream().filter(m->m.name().equals(c.name())).findFirst().orElse(null);
+                    if (handler!=null) recipients.add(handler.at("Operacja odbiorcy polecenia"));
+                }
+            }
+            if (recipients.isEmpty()) continue;
+            List<Evidence> invokers=new ArrayList<>();
+            for (Type key:List.of(contract,t)) for(Link l:in(key)) {
+                if (l.kind().equals("call")&&l.label().equals(action.name())&&l.from()!=t.id())
+                    invokers.add(usage(l,"Zlecenie wykonania polecenia"));
+            }
+            if (invokers.isEmpty()&&!named) continue;
+            add(t,"Command",action.name()+"() przekłada polecenie na operację odbiorcy.",action.method.line(),
+                invokers,List.of(action.at("Wykonanie polecenia")),recipients);
+            specialized.add(contract.id());
+            break;
+        }
+    }
+
+    private void iterator(Type t) {
+        if (info(t).abstractType) return;
+        List<Operation> advance=ops(t).stream().filter(m->m.name().equals("next")&&m.params.isEmpty()).toList();
+        List<Operation> check=ops(t).stream().filter(m->m.name().equals("hasNext")&&m.params.isEmpty()).toList();
+        if (advance.isEmpty()||check.isEmpty()) return;
+        List<Evidence> creators=new ArrayList<>();
+        for (Link l:in(t)) if (l.kind().equals("new")&&l.method()>=0) {
+            Operation op=ops(types.get(l.from())).get(l.method());
+            if (op.name().toLowerCase(Locale.ROOT).contains("iterator")||op.result().endsWith("Iterator")||op.result().equals(t.name()))
+                creators.add(usage(l,"Utworzenie iteratora kolekcji"));
+        }
+        if (creators.isEmpty()&&info(t).parents.stream().noneMatch(p->p.endsWith("Iterator"))) return;
+        if (creators.isEmpty()&&t.outer()>=0) creators.add(type(types.get(t.outer()),"Klasa zawierająca iterator"));
+        add(t,"Iterator","Obiekt udostępnia hasNext() i next() do przejścia po elementach.",
+            advance.getFirst().method.line(),creators,methods(check,"Sprawdzenie kolejnego elementu"),methods(advance,"Pobranie elementu i przesunięcie pozycji"));
+    }
+
+    private void mediator(Type t) {
+        List<Evidence> participants=new ArrayList<>(), coordination=new ArrayList<>(), recipients=new ArrayList<>();
+        Set<Integer> peers=new HashSet<>();
+        List<Type> ports=new ArrayList<>(bases(t));
+        ports.add(t);
+        for (Field f:t.fields()) {
+            Type peer=target(t,f);
+            if(peer==null||ports.contains(peer))continue;
+            List<Operation> sends=delegates(t,f);
+            if (sends.isEmpty()) continue;
+            peers.add(peer.id());
+            coordination.addAll(methods(sends,"Przekazanie informacji do "+peer.name()));
+            recipients.add(type(peer,"Uczestnik wywoływany przez mediatora"));
+            for (Type port:ports) for (Link l:in(port)) {
+                if (l.kind().equals("call") && (l.from()==peer.id()||bases(types.get(l.from())).contains(peer)))
+                    participants.add(usage(l,"Powiadomienie mediatora"));
+            }
+        }
+        if(peers.size()<2||participants.isEmpty())return;
+        if (!t.name().matches(".*(Mediator|Coordinator|Hub).*")&&ports.stream().noneMatch(p->p.name().endsWith("Mediator"))
+                &&participants.stream().map(Evidence::type).distinct().count()<2) return;
+        add(t,"Mediator","Uczestnicy zgłaszają zdarzenia do obiektu, który koordynuje komunikację z innymi uczestnikami.",
+            t.line(),participants,coordination,recipients);
+    }
+
+    private void memento(Type t) {
+        for (Operation save:ops(t)) {
+            if (!save.name().matches("(?i)(save|snapshot|checkpoint|backup|createMemento|createSnapshot|getState|saveState|saveToMemento).*")) continue;
+            Type snapshot=resultType(save);
+            if (snapshot==null||!save.created.contains(snapshot.name())) continue;
+            for (Operation restore:ops(t)) {
+                if (!restore.name().matches("(?i)(restore|recover|rollback|undo|setState|loadState|revert).*")||
+                    !restore.params.contains(snapshot.name()))continue;
+                add(t,"Memento","Metody "+save.name()+"() i "+restore.name()+"() zapisują i przywracają stan przez "+snapshot.name()+".",
+                    save.method.line(),List.of(save.named("Zapis stanu")),List.of(type(snapshot,"Typ migawki")),
+                    List.of(restore.named("Odtworzenie stanu")));
+                break;
+            }
+        }
+    }
+
+    private void observer(Type t) {
+        for (Field f:t.fields()) {
+            if (!many(f)) continue;
+            boolean registration=ops(t).stream().anyMatch(m->m.invokes(f.name(),"add")||m.invokes(f.name(),"addIfAbsent"));
+            if(!registration)continue;
+            for (Type listener:fieldTypes(t,f)) {
+                for (Operation callback:ops(listener)) {
+                    if (!callback.name().matches("on[A-Z].*|update|accept|changed|receive|handle|notify")) continue;
+                    List<Operation> sends=ops(t).stream().filter(op->op.calls.stream().anyMatch(c->c.name().equals(callback.name())
+                        && !c.receiver().equals("this")) && (op.invokes(f.name(),"forEach") || op.iterated.contains(f.name()))).toList();
+                    if (sends.isEmpty()) continue;
+                    List<Evidence> payload=new ArrayList<>();
+                    for (Link l:out(listener)) if(l.kind().equals("signature")&&l.method()==callback.index&&
+                        callback.params.contains(types.get(l.to()).name())) payload.add(type(types.get(l.to()),"Argument powiadomienia"));
+                    if(payload.isEmpty())payload.add(callback.named("Sygnał przekazywany przez wywołanie"));
+                    List<Evidence> receivers=new ArrayList<>(List.of(callback.at("Obsługa powiadomienia")));
+                    for(Type child:children(listener)) for(Operation m:ops(child)) if(m.overrides(callback))
+                        receivers.add(m.at("Reakcja obserwatora"));
+                    add(t,"Observer","Nadawca rejestruje odbiorców w "+f.name()+" i wywołuje "+callback.name()+"() podczas iteracji.",
+                        f.line(),methods(sends,"Rozesłanie powiadomienia"),payload,receivers);
+                    specialized.add(listener.id());
+                }
+            }
+        }
+    }
+
+    private void state(Type t) {
+        for (Field f:t.fields()) {
+            Type contract=target(t,f);
+            if(contract==null||!info(contract).abstractType)continue;
+            List<Type> choices=children(contract).stream().filter(c->!info(c).abstractType).toList();
+            if(choices.size()<2)continue;
+            List<Operation> requests=delegates(t,f);
+            if(requests.isEmpty())continue;
+            List<Operation> changes=ops(t).stream().filter(m->!m.method.returns().isEmpty()&&m.assigned.contains(f.name())).toList();
+            boolean switches=changes.stream().anyMatch(m->m.name().matches("(?i).*(state|transition|phase|stage|changeTo|switchTo).*")
+                ||choices.stream().anyMatch(c->m.created.contains(c.name())));
+            boolean fromState=choices.stream().flatMap(c->ops(c).stream()).anyMatch(m->m.calls.stream().anyMatch(c->
+                changes.stream().anyMatch(change->change.name().equals(c.name()))));
+            if (changes.isEmpty()||!switches&&!fromState&&!contract.name().endsWith("State")) continue;
+            List<Evidence> context=new ArrayList<>(methods(requests,"Delegowanie do bieżącego stanu"));
+            context.addAll(methods(changes,"Zmiana aktywnego stanu"));
+            List<Evidence> variants=new ArrayList<>();
+            for(Type c:choices)for(Operation op:ops(c))if(ops(contract).stream().anyMatch(op::overrides))
+                variants.add(op.at("Zachowanie zależne od stanu"));
+            add(t,"State","Kontekst przekazuje operacje do "+f.name()+" i zmienia ten obiekt w trakcie działania.",
+                f.line(),context,List.of(type(contract,"Kontrakt stanu")),variants);
+            specialized.add(contract.id());
+        }
+    }
+
+    private void template(Type t) {
+        if (!info(t).abstractType||children(t).isEmpty())return;
+        for(Operation plan:ops(t)) {
+            if (plan.abstractMethod||plan.isStatic||plan.method.returns().isEmpty()) continue;
+            List<Evidence> hooks=new ArrayList<>(), overrides=new ArrayList<>();
+            for(Operation hook:ops(t)) {
+                if(!hook.abstractMethod||!plan.invokes("this",hook.name()))continue;
+                hooks.add(hook.named("Krok wymagany przez szablon"));
+                for(Type child:children(t))for(Operation m:ops(child))
+                    if(!m.abstractMethod&&m.overrides(hook))overrides.add(m.at("Własna realizacja kroku "+hook.name()+"()"));
+            }
+            if(!overrides.isEmpty())add(t,"Template Method",plan.name()+"() ustala przebieg i wywołuje kroki zdefiniowane przez podklasy.",
+                plan.method.line(),List.of(plan.named("Szkielet algorytmu")),hooks,overrides);
+        }
+    }
+
+    private void visitor(Type t) {
+        for(Operation accept:ops(t)) {
+            if (!accept.name().equals("accept")||accept.params.isEmpty())continue;
+            for (Link l:out(t)) {
+                if(l.method()!=accept.index||!l.kind().equals("call")||!l.label().startsWith("visit"))continue;
+                Type visitor=types.get(l.to());
+                if(!accept.params.contains(visitor.name())||accept.calls.stream().noneMatch(c->c.name().equals(l.label())&&c.passesThis()))continue;
+                List<Operation> visits=ops(visitor).stream().filter(m->m.name().equals(l.label())&&m.params.contains(t.name())).toList();
+                if(visits.isEmpty())continue;
+                List<Operation> concrete=new ArrayList<>();
+                for(Type child:children(visitor))for(Operation m:ops(child))
+                    if(m.name().equals(l.label())&&m.params.contains(t.name())&&!m.abstractMethod)concrete.add(m);
+                if (concrete.isEmpty()) concrete.addAll(visits.stream().filter(m->!m.abstractMethod).toList());
+                add(t,"Visitor","Element przekazuje siebie do "+visitor.name()+"."+l.label()+"(this). Typ elementu wybiera przeciążenie.",
+                    l.line(),List.of(usage(l,"Przekazanie bieżącego elementu")),methods(visits,"Wizyta dla typu "+t.name()),
+                    methods(concrete,"Implementacja wizyty"));
+                specialized.add(visitor.id());
             }
         }
     }

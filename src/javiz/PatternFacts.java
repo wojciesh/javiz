@@ -44,6 +44,7 @@ final class PatternFacts {
         final List<Call> calls = new ArrayList<>();
         final Set<String> created = new HashSet<>(), assigned = new HashSet<>(), returned = new HashSet<>();
         final List<String> params;
+        final Set<String> iterated=new HashSet<>();
         boolean guarded, copyConstructor;
 
         Operation(Type type, int index, MethodTree tree, ToIntFunction<Tree> line) {
@@ -52,7 +53,7 @@ final class PatternFacts {
             method=type.methods().get(index);
             isStatic=tree.getModifiers().getFlags().contains(Modifier.STATIC);
             abstractMethod=tree.getBody()==null;
-            params=tree.getParameters().stream().map(p->raw(p.getType().toString())).toList();
+            params=tree.getParameters().stream().map(p->raw(String.valueOf(p.getType()))).toList();
             if (!abstractMethod) new TreeScanner<Void,Void>() {
                 private String key(Tree t) {
                     if (t instanceof IdentifierTree id) return id.getName().toString();
@@ -61,6 +62,10 @@ final class PatternFacts {
                     return "";
                 }
                 @Override public Void visitClass(ClassTree t,Void p) { return null; }
+                @Override public Void visitEnhancedForLoop(EnhancedForLoopTree t,Void p) {
+                    iterated.add(key(t.getExpression()));
+                    return super.visitEnhancedForLoop(t,p);
+                }
                 @Override public Void visitAssignment(AssignmentTree t,Void p) {
                     assigned.add(key(t.getVariable()));
                     return super.visitAssignment(t,p);

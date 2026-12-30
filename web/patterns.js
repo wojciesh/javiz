@@ -1,5 +1,70 @@
 // Schemat opisuje oczekiwane role. Każde przypisanie ma osobną lokalizację w indeksie.
 export const shapes={
+  'Chain of Responsibility':{
+    glyph:'link-2',
+    purpose:'Żądanie przechodzi przez kolejne ogniwa. Każde może je obsłużyć, zatrzymać lub przekazać dalej.',
+    example:['Akceptacja wydatku','Każda osoba rozpatrująca wniosek zna wspólne zasady przekazywania go dalej.',
+      'Kierownik zatwierdza wniosek w swoim limicie.','Wniosek powyżej limitu trafia do dyrektora.'],
+    roles:[['Kontrakt','Określa operację obsługi żądania.','brackets'],['Ogniwo','Przechowuje odwołanie do następcy i może przekazać mu żądanie.','link-2'],
+      ['Następca','Może przejąć dalszą obsługę. Kolejność zależy od konfiguracji.','component']],edges:['realizuje','przekazuje'],reverse:0
+  },
+  'Command':{
+    glyph:'command',
+    purpose:'Obiekt polecenia przechowuje operację i jej odbiorcę, dzięki czemu moment zlecenia można oddzielić od wykonania.',
+    example:['Zapis dokumentu','Skrót klawiszowy uruchamia przypisane polecenie.',
+      'Polecenie zapisu zna wybrany dokument.','Dokument zapisuje zawartość na dysku.'],
+    roles:[['Zlecający','Uruchamia polecenie przez jego kontrakt.','play'],['Polecenie','Zamienia żądanie na operację odbiorcy.','command'],
+      ['Odbiorca','Realizuje właściwe zadanie.','component']],edges:['uruchamia','wywołuje']
+  },
+  'Iterator':{
+    glyph:'list',
+    purpose:'Iterator pamięta pozycję w kolekcji. Klient pobiera elementy po kolei bez znajomości sposobu ich przechowywania.',
+    example:['Kolejka utworów','Playlista tworzy iterator dla obecnego odtwarzania.',
+      'Iterator sprawdza, czy pozostał kolejny utwór.','Pobranie utworu przesuwa pozycję do przodu.'],
+    roles:[['Źródło','Tworzy iterator dla wybranej sekwencji.','list'],['Iterator','Pamięta pozycję i sprawdza dostępność elementu.','route'],
+      ['Kolejny element','Operacja next() pobiera element i przesuwa pozycję.','arrow-right']],edges:['tworzy','pobiera']
+  },
+  'Mediator':{
+    glyph:'network',
+    purpose:'Uczestnicy zgłaszają zdarzenia do mediatora, który ustala, jakie działania mają podjąć pozostałe obiekty.',
+    example:['Formularz zamówienia','Lista krajów zgłasza zmianę wyboru.',
+      'Mediator ustala, które pola formularza trzeba zaktualizować.','Pole kodu pocztowego i lista przewoźników dostosowują się do kraju.'],
+    roles:[['Nadawca','Powiadamia o zdarzeniu.','send'],['Mediator','Koordynuje reakcje uczestników.','network'],
+      ['Uczestnicy','Wykonują operacje zlecone przez mediatora.','boxes',2]],edges:['powiadamia','koordynuje']
+  },
+  'Memento':{
+    glyph:'history',
+    purpose:'Obiekt zapisuje swój stan w migawce, którą można później przekazać z powrotem, aby przywrócić poprzednie wartości.',
+    example:['Cofnięcie zmiany','Edytor zapisuje bieżącą wersję przed zmianą.',
+      'Migawka przechowuje tekst i pozycję kursora.','Edytor przywraca zawartość i kursor z wybranej migawki.'],
+    roles:[['Zapis stanu','Tworzy migawkę bieżącego obiektu.','copy'],['Migawka','Przechowuje poprzedni stan.','history'],
+      ['Odtworzenie','Przywraca wartości z migawki.','refresh-cw']],edges:['tworzy','odczytuje'],reverse:1
+  },
+  'State':{
+    glyph:'shuffle',
+    purpose:'Kontekst przekazuje operacje do bieżącego stanu. Po zmianie stanu to samo żądanie może mieć inny skutek.',
+    example:['Odtwarzacz','Odtwarzacz zmienia obiekt stanu po naciśnięciu przycisku.',
+      'Kontrakt określa reakcję na przycisk odtwarzania.','Wstrzymany odtwarzacz wznawia utwór, a zatrzymany zaczyna go od początku.'],
+    roles:[['Kontekst','Zmienia stan i przekazuje mu operacje.','component'],['Stan','Deklaruje zachowania zależne od stanu.','brackets'],
+      ['Stany konkretne','Realizują różne reakcje na te same operacje.','shuffle',2]],edges:['zmienia','realizuje'],reverse:1
+  },
+  'Template Method':{
+    glyph:'list-tree',
+    purpose:'Metoda bazowa ustala kolejność kroków algorytmu, a podklasy uzupełniają wybrane operacje.',
+    example:['Import danych','Import pobiera plik, odczytuje wiersze i sprawdza ich poprawność.',
+      'Krok odczytu zależy od formatu pliku.','Importer CSV rozdziela pola, a importer XML przetwarza elementy.'],
+    roles:[['Szablon','Definiuje przebieg algorytmu.','list-tree'],['Krok','Określa operację pozostawioną podklasie.','square-function'],
+      ['Podklasa','Dostarcza implementację kroku.','component']],edges:['wywołuje','uzupełnia'],reverse:1
+  },
+  'Visitor':{
+    glyph:'waypoints',
+    purpose:'Element przekazuje siebie odwiedzającemu. Typ elementu wskazuje metodę, która wykona operację.',
+    example:['Eksport treści','Akapit przekazuje siebie do eksportera.',
+      'Kontrakt eksportera przewiduje osobne operacje dla akapitu i nagłówka.','Eksporter PDF dobiera właściwą czcionkę i układa akapit.'],
+    roles:[['Element','Przyjmuje odwiedzającego w accept().','box'],['Odwiedzający','Deklaruje wizytę dla konkretnego typu elementu.','waypoints'],
+      ['Implementacja','Wykonuje operację na odwiedzanym elemencie.','component']],edges:['wywołuje','realizuje'],reverse:1
+  },
+
   'Bridge':{
     glyph:'cable',
     purpose:'Dwie hierarchie mogą rozwijać się niezależnie. Abstrakcja korzysta z wymiennego wykonawcy przez wspólny kontrakt.',
@@ -110,9 +175,9 @@ export const shapes={
       'Serwis płatności ogłasza, że wpłata została przyjęta.',
       'Zdarzenie przenosi numer zamówienia i wpłaconą kwotę.',
       'Moduł faktur reaguje na wpłatę i wystawia dokument.'],
-    purpose:'Nadawca publikuje zdarzenie. Odbiorca reaguje na jego typ bez bezpośredniej zależności od nadawcy.',
+    purpose:'Nadawca powiadamia obserwatorów o zmianie. Każdy z nich może zareagować na nią niezależnie.',
     roles:[['Nadawca','Publikuje zdarzenie o pasującym typie.','send'],['Zdarzenie','Przenosi informację o zmianie.','radio'],
-      ['Obserwator','Reaguje na zdarzenie Spring.','bell']],edges:['publikuje','odbiera'],reverse:1
+      ['Obserwator','Reaguje na zdarzenie lub powiadomienie.','bell']],edges:['publikuje','odbiera'],reverse:1
   },
   'Repository':{
     example:['Zapis zamówienia',
