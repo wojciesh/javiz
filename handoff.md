@@ -114,3 +114,9 @@ v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza h
 1.7.1 · 57 typów PL, reguły wzorców PL, Maven + HTTP 200/402/409/400 OK. Indeks 26/26, 29 diagramów, role kompletne.
 
 1.7.1 finał · test Java, npm, flows kino, 87 przejść do kodu OK. ZIP 196 wpisów, skróty zaktualizowane. CHANGES 6 sekcji, 2 linki OK.
+
+1.8 · dev 2daf138. Konfiguracja — integracje, profile, pliki, użycia w Javie, maskowanie. Po testach propozycje wizualizacji, wybór użytkownika przed wdrożeniem.
+
+1.8 · wznowienie „javiz - start”. Stan tylko handoff. Plan — wspólny parser YAML/properties, Consul KV z repo, .env, Compose, wiązania AST, UI i regresja obu projektów. Commity dev. Bez nowej wizualizacji przed wyborem.
+
+1.8 · Indeks gotowy, build -Test OK. cn 42 pliki/1206 wpisów, dalet 7/281 bez testów. SnakeYAML 2.5 lokalnie, SHA-256 w build.ps1. Dalej UI i testy Edge.

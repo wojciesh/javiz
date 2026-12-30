@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 export async function preview(sample,run){
   const command=process.env.JAVIZ_EXE||'java'
-  const args=process.env.JAVIZ_EXE?[]:['-cp','out;.', 'javiz.Main']
+  const args=process.env.JAVIZ_EXE?[]:['-cp','out;out/snakeyaml-2.5.jar;.', 'javiz.Main']
   const temp=process.env.JAVIZ_HOME?null:await mkdtemp(join(tmpdir(),'javiz-preview-'))
   const env=temp?{...process.env,JAVIZ_HOME:temp}:process.env
   const child=spawn(command,[...args,'--headless',...(sample?['--project',sample]:[])],{env,stdio:['ignore','pipe','inherit'],windowsHide:true})

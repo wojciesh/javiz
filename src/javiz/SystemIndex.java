@@ -1,14 +1,12 @@
 package javiz;
 
 import com.sun.source.tree.*;
-import java.io.IOException;
-import java.nio.file.*;
 import java.util.*;
 import java.util.function.ToIntFunction;
 import java.util.regex.*;
 import static javiz.Model.*;
 
-/** Indeks połączeń poza granicami JVM. Konfiguracja pozostaje po stronie analizatora. */
+/** Indeks połączeń poza granicami JVM. Korzysta z lokalnych ustawień Springa. */
 final class SystemIndex {
     record Service(String module, String name, int application) {}
     record Endpoint(int type, int method, String verb, String path) {}
@@ -46,35 +44,16 @@ final class SystemIndex {
     private String prop(String module, String name) {
         return settings.getOrDefault(module,Map.of()).getOrDefault(key(name),"");
     }
-    // Prosty podzbiór YAML/properties. Bez wykonania Springa i rozwijania zmiennych środowiska.
-    void configuration(Path root, Path path) {
-        String rel=root.relativize(path).toString().replace('\\','/');
-        if (rel.contains("/test/")||rel.startsWith("src/test/"))return;
-        int idx=rel.indexOf("src/main/resources/");
-        if (idx<0 && rel.contains("/") && !rel.startsWith("config/")) return;
-        String m=idx>0?rel.substring(0,idx-1):root.getFileName().toString();
-        String file=path.getFileName().toString();
-        boolean profile=file.contains("-")||file.startsWith("bootstrap");
-        Map<String,String> props=settings.computeIfAbsent(m,k->new HashMap<>());
-        TreeMap<Integer,String> stack=new TreeMap<>();
-        try {
-            for(String raw:Files.readAllLines(path)) {
-                String s=raw.strip().replaceFirst("\\s+#.*$","").strip();
-                if (s.isEmpty()||s.startsWith("#")||s.startsWith("!"))continue;
-                int split=file.endsWith(".properties")?s.indexOf('='):s.indexOf(':');
-                if(split<=0)continue;
-                int indent=raw.length()-raw.stripLeading().length();
-                stack.tailMap(indent).clear();
-                String k=s.substring(0,split).trim(), val=s.substring(split+1).strip();
-                if(val.isEmpty()){stack.put(indent,k);continue;}
-                k=key(String.join(".",stack.values())+"."+k);
-                if (k.contains("secret")||k.contains("password")||k.contains("token"))continue;
-                if(val.length()>1 && ((val.startsWith("\"")&&val.endsWith("\""))||(val.startsWith("'")&&val.endsWith("'"))))
-                    val=val.substring(1,val.length()-1);
-                if(profile)props.putIfAbsent(k,val);
-                else props.put(k,val);
-            }
-        } catch(IOException ignored) { /* Opcjonalne źródło wskazówek. */ }
+    void configuration(Configuration.Source source) {
+        if (source.test() || !source.kind().equals("Spring")) return;
+        Map<String,String> props=settings.computeIfAbsent(source.module(),k->new HashMap<>());
+        boolean bootstrap=source.path().substring(source.path().lastIndexOf('/')+1).startsWith("bootstrap");
+        for (var entry : source.entries()) {
+            if (entry.masked() || entry.value().isBlank()) continue;
+            String k=key(entry.key());
+            if (bootstrap || !entry.profile().isEmpty()) props.putIfAbsent(k,entry.value());
+            else props.put(k,entry.value());
+        }
     }
     private String substitute(String module,String value) {
         for(int i=0;i<5;i++){

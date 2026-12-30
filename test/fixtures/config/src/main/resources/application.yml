@@ -1,0 +1,20 @@
+spring:
+  application.name: sample
+  cloud.consul:
+    host: ${CONSUL_HOST:localhost}
+    acl-token: ${CONSUL_TOKEN:HIDDEN_1}
+app:
+  es:
+    enabled: true
+    host: "http://localhost:9200/#api"
+    apiKey: HIDDEN_2
+    indices: [one, two]
+  job.delay: 5s
+  db.url: jdbc:postgresql://admin:HIDDEN_3@localhost/db
+  message: |
+    pierwszy
+    drugi
+---
+spring.config.activate.on-profile: dev
+app.es.host: localhost
+app.es.enabled: false

@@ -1,17 +1,14 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist "out" mkdir "out"
-"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /codepage:65001 /win32manifest:tools\FolderPicker.manifest /out:out\FolderPicker.exe tools\FolderPicker.cs
-if errorlevel 1 exit /b 1
-javac --release 21 -encoding UTF-8 -d out src\javiz\*.java
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0build.ps1"
 if errorlevel 1 (
-  echo Wymagany jest JDK 21 lub nowszy.
+  echo Sprawdz JDK 21 lub nowszy i dostepnosc SnakeYAML.
   pause
   exit /b 1
 )
 if "%~1"=="" (
-  start "" javaw -cp "out;." javiz.Main
+  start "" javaw -cp "out;out\snakeyaml-2.5.jar;." javiz.Main
 ) else (
-  start "" javaw -cp "out;." javiz.Main --project "%~1"
+  start "" javaw -cp "out;out\snakeyaml-2.5.jar;." javiz.Main --project "%~1"
 )

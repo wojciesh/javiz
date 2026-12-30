@@ -19,7 +19,7 @@ final class Model {
     record Link(int from, int to, String kind, String label, int line, int method, int target) {}
     record Index(String name, boolean demo, String boot, List<FileInfo> files,
                  List<Type> types, Collection<Link> links, List<String> warnings, SystemIndex.Network network,
-                 FlowPlan.Program program) {}
+                 FlowPlan.Program program, Configuration.Index configuration) {}
     record Snapshot(Index index, List<String> sources) {}
 
     static String json(Object object) {

@@ -28,6 +28,7 @@ final class Analyzer {
     private final Map<Integer,List<Integer>> arities = new HashMap<>();
     private final Set<String> versions = new TreeSet<>();
     private final SystemIndex system = new SystemIndex(files, types, links);
+    private final Configuration configuration = new Configuration();
     private final DesignPatterns patterns = new DesignPatterns(types,links,files);
     private final FlowPlan flow = new FlowPlan();
     private record Reference(int from, String type, String kind, String label, int line, int method, int argc) {}
@@ -35,7 +36,7 @@ final class Analyzer {
     Snapshot analyze(Path dir, boolean demo) throws IOException {
         Path root = dir.toRealPath();
         if (!Files.isDirectory(root)) throw new IOException("Wybierz katalog projektu.");
-        List<Path> paths = new ArrayList<>();
+        List<Path> paths = new ArrayList<>(), configs = new ArrayList<>();
         Set<Path> modules = new HashSet<>();
         Files.walkFileTree(root, new SimpleFileVisitor<>() {
             @Override public FileVisitResult preVisitDirectory(Path path, BasicFileAttributes attrs) {
@@ -47,8 +48,7 @@ final class Analyzer {
                 if (!attrs.isRegularFile()) return FileVisitResult.CONTINUE;
                 String name = path.getFileName().toString();
                 if (name.endsWith(".java")) paths.add(path);
-                if (attrs.size() < 2_000_000 && name.matches("(application|bootstrap)(-[\\w.-]+)?\\.(ya?ml|properties)"))
-                    system.configuration(root, path);
+                if (Configuration.accepts(name)) configs.add(path);
                 if (Set.of("pom.xml","build.gradle","build.gradle.kts").contains(name)) {
                     modules.add(path.getParent());
                     try {
@@ -67,17 +67,18 @@ final class Analyzer {
         });
         if (paths.isEmpty()) throw new IOException("Brak plików .java w wybranym katalogu. Wybierz inny projekt.");
         Collections.sort(paths);
+        Collections.sort(configs);
+        for (Path path : configs) {
+            var source = configuration.read(root, path, moduleName(root, path, modules), warnings);
+            system.configuration(source);
+        }
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) throw new IOException("Do analizy wymagany jest pełny JDK.");
         List<Source> batch = new ArrayList<>();
         try (StandardJavaFileManager fm = compiler.getStandardFileManager(null, Locale.ROOT, StandardCharsets.UTF_8)) {
             for (Path path : paths) {
                 String relative = root.relativize(path).toString().replace('\\','/');
-                Path module = path.getParent();
-                while (!root.equals(module) && !modules.contains(module)) module = module.getParent();
-                String moduleName = root.equals(module) ? root.getFileName().toString() : root.relativize(module).toString().replace('\\','/');
-                int src = relative.indexOf("/src/");
-                if (root.equals(module) && src > 0) moduleName = relative.substring(0,src);
+                String moduleName = moduleName(root, path, modules);
                 String source;
                 try {
                     source = Files.readString(path).replaceFirst("^\uFEFF","").replace("\r\n","\n").replace('\r','\n');
@@ -87,7 +88,7 @@ final class Analyzer {
                 }
                 batch.add(new Source(path, files.size(), source));
                 sources.add(source);
-                files.add(new FileInfo(relative, moduleName, relative.matches("(.*/)?(test|integrationTest|testFixtures|it)/.*"),
+                files.add(new FileInfo(relative, moduleName, testPath(relative),
                         (int)source.lines().count()));
                 imports.add(new ArrayList<>());
                 if (batch.size() == 100) {
@@ -103,7 +104,20 @@ final class Analyzer {
         Spring.patterns(types, links, files);
         patterns.detect();
         return new Snapshot(new Index(root.getFileName().toString(), demo, String.join(", ", versions),
-                files, types, links, warnings, network, flow.program()), sources);
+                files, types, links, warnings, network, flow.program(), configuration.index()), sources);
+    }
+
+    static boolean testPath(String relative) {
+        return relative.matches("(.*/)?(test|integrationTest|testFixtures|it)/.*");
+    }
+
+    private static String moduleName(Path root, Path path, Set<Path> modules) {
+        Path module = path.getParent();
+        while (!root.equals(module) && !modules.contains(module)) module = module.getParent();
+        if (!root.equals(module)) return root.relativize(module).toString().replace('\\','/');
+        String relative = root.relativize(path).toString().replace('\\','/');
+        int src = relative.indexOf("/src/");
+        return src > 0 ? relative.substring(0,src) : root.getFileName().toString();
     }
 
     private static final class Source extends SimpleJavaFileObject {
@@ -218,6 +232,7 @@ final class Analyzer {
                 }
             }
             patterns.collect(type,tree,this::line);
+            configuration.collect(type,tree,this::line);
             if (!files.get(file).test()) system.collect(type, tree, this::line);
             return super.visitClass(tree,id);
         }
