@@ -260,6 +260,53 @@ function group(points){
   return [...found.values()]
 }
 
+// Siła przesłanek zależy od reguły detekcji. Liczba widocznych ról jest osobną informacją.
+export function confidence(t,f){
+  const high=reason=>({value:3,label:'wysoka',reason})
+  const medium=reason=>({value:2,label:'średnia',reason})
+  const low=reason=>({value:1,label:'niska',reason})
+  const method=matchMethod(t,f)
+  switch(f.kind){
+    case 'Porty i adaptery':
+      return low('Wstrzyknięcie interfejsu i położenie implementacji sugerują port. Granica domeny wymaga sprawdzenia.')
+    case 'Facade':
+      return medium('Nazwa klasy i delegowanie do kilku zależności wskazują na fasadę. Sprawdź, czy upraszcza ich użycie.')
+    case 'Adapter':
+      return f.roles?.[0]?.[0]?.label?low('Kod tłumaczy dane, ale deklaracja kontraktu leży poza indeksem.'):
+        high('Implementacja kontraktu przekłada operację na wywołanie innego obiektu.')
+    case 'Strategy':
+      return /Strategy$/.test(t.name)||t.methods.some(m=>/^(supports|matches|supported)/.test(m.name))?
+        high('Jest klient, kilka implementacji i wyraźna wskazówka wyboru algorytmu lub nazwa strategii.'):
+        medium('Klient korzysta z wielu implementacji. Wybór może zależeć od konfiguracji wdrożenia.')
+    case 'Observer':
+      return t.kind==='interface'?medium('Widać wywołania przez kontrakt odbiorcy. Sposób rejestracji wymaga sprawdzenia.'):
+        !f.roles?.length?high('Adnotacja Springa jawnie wskazuje odbiorcę zdarzeń. Nadawca może pochodzić spoza projektu.'):
+        high('Kod rejestruje odbiorców i rozsyła im powiadomienia.')
+    case 'Factory Method':
+      return f.roles?.[2]?.some(point=>point.method>=0)?
+        medium('Implementacje tworzą i zwracają produkty, ale brakuje źródła wspólnego typu wyniku.'):
+        high('Implementacja operacji tworzącej zwraca produkt zgodny z kontraktem.')
+    case 'Proxy':
+      if(method?.annotations?.includes('Cacheable'))return medium('Konfiguracja modułu wskazuje na pośrednika Springa. Aktywny profil i sposób wywołania decydują o jego użyciu.')
+      return t.name.endsWith('Proxy')?high('Nazwa, wspólny kontrakt i przekazanie operacji wskazują na pośrednika.'):
+        medium('Warunek przy delegowaniu sugeruje kontrolę dostępu. Sprawdź, czy zmienia też zachowanie operacji.')
+    case 'Decorator':
+      return medium('Opakowanie deleguje tę samą operację. Dodatkowe zachowanie może też służyć kontroli dostępu.')
+    case 'Template Method':
+      return medium('Metoda korzysta z kroków zdefiniowanych w podtypach. Sprawdź, czy ustala przebieg całego algorytmu.')
+    case 'Repository':
+      return t.annotations?.includes('Repository')?high('Typ ma jawną adnotację @Repository.'):
+        medium('Rozpoznanie opiera się na dziedziczeniu kontraktu repozytorium.')
+    case 'Builder':
+      return !f.roles?.length?high('Adnotacja Lomboka deklaruje wygenerowanie budowniczego.'):
+        high('Budowniczy konfiguruje stan i dostarcza obiekt produktu.')
+    case 'Warstwa aplikacyjna':case 'Architektura warstwowa':
+      return high('Indeks wiąże operację HTTP z metodą serwisu i jego zależnościami.')
+    default:
+      return high('Rozpoznano charakterystyczną strukturę typów i operacji tego wzorca.')
+  }
+}
+
 export function patternIndex(project,tests=false){
   const {types,files}=project
   const ok=t=>tests||!files[t.file].test
@@ -381,10 +428,10 @@ export function patternIndex(project,tests=false){
       const name=t.name+(m?'.'+m.name+'()':'')
       const filled=slots.filter(s=>s.filled).length
       const priority=f.kind==='Strategy'&&t.name.endsWith('Strategy')?1:0
-      entries.push({id:key,t,f,name,kind:f.kind,slots,filled,priority,...schema})
+      entries.push({id:key,t,f,name,kind:f.kind,slots,filled,priority,confidence:confidence(t,f),...schema})
     }
   }
   const order=Object.keys(shapes)
-  return entries.sort((a,b)=>b.filled-a.filled||order.indexOf(a.kind)-order.indexOf(b.kind)||
+  return entries.sort((a,b)=>b.confidence.value-a.confidence.value||b.filled-a.filled||order.indexOf(a.kind)-order.indexOf(b.kind)||
     b.priority-a.priority||a.name.localeCompare(b.name))
 }

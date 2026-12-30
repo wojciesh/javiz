@@ -13,12 +13,19 @@ const icons={'Strategy':'git-fork','Porty i adaptery':'plug','Architektura warst
 const clamp=(x,low,high)=>Math.min(high,Math.max(low,x))
 const coord=n=>Math.round(n*10)/10
 
+export function certaintyBadge(c,compact=false){
+  const label='Pewność '+c.label
+  const hint=label+' · '+c.reason
+  return `<span role="img" aria-label="${esc(hint)}" title="${esc(hint)}" class="p-confidence rank-${c.value}">
+    <span aria-hidden="true"><em></em><em></em><em></em></span>${compact?'':label}</span>`
+}
+
 export function patternView(project,tests,host){
   const entries=patternIndex(project,tests)
   const stack=connections(project,tests)
   const kinds=[...new Set(entries.map(e=>e.kind))]
   const states=new Map(),library=families.flatMap(f=>f.kinds)
-  let expanded=false,family=-1
+  let expanded=false,family=-1,rank=0
   const observer=new ResizeObserver(wires)
   let current,state,level=1,term='',filter='',lastFile=-1,lines,stageEl
   function sidebar(query){
@@ -38,23 +45,28 @@ export function patternView(project,tests,host){
       if(!states.has(current.id))states.set(current.id,{slot:1,items:[0,0,0],sites:[0,0,0],zoom:current.study?0:100})
       state=states.get(current.id)
       level=Math.round(state.zoom/100)
-      if(!current.study&&!matches(current)){filter='';term=''}
+      if(!current.study&&!matches(current)){filter='';term='';rank=0}
     }
     $('#sidebar').innerHTML=`<div class="pane-title"><strong>Wzorce</strong><span class="spacer"></span>
       ${btn('pList','list','Katalog wszystkich wzorców')+btn('hideTree','panel-left','Ukryj panel')}</div>
       <button class="p-home ${current?'':'on'}" data-act="mode:patterns">${icon('shapes',16)} Przegląd wzorców</button>
       <div class="p-find"><label>${icon('search',15)}<input type="search" id="p-search" placeholder="Szukaj wzorca lub klasy…" aria-label="Wyszukaj wśród ról i klas" value="${esc(term)}"></label>
       <select aria-label="Rodzaj wzorca" id="p-filter"><option value="">Wszystkie wzorce · ${entries.length}</option>
-        ${kinds.map(k=>`<option value="${esc(k)}" ${filter===k?'selected':''}>${esc(k)} · ${entries.filter(e=>e.kind===k).length}</option>`).join('')}</select></div>
+        ${kinds.map(k=>`<option value="${esc(k)}" ${filter===k?'selected':''}>${esc(k)} · ${entries.filter(e=>e.kind===k).length}</option>`).join('')}</select>
+      <select aria-label="Pewność rozpoznania" id="p-rank">
+        ${['Każdy poziom pewności','Niska pewność','Średnia pewność','Wysoka pewność'].map((title,i)=>
+          `<option value="${i}" ${rank===i?'selected':''}>${title} · ${entries.filter(e=>!i||e.confidence.value===i).length}</option>`).join('')}
+      </select></div>
       <div id="p-results"></div><div class="p-key"><span>${icon('circle-check',14)} Wszystkie role</span><span>${icon('circle-dashed',14)} Część ról</span></div>`
     $('#p-search').oninput=e=>{term=e.target.value;results()}
+    $('#p-rank').onchange=e=>{rank=Number(e.target.value);results()}
     $('#p-filter').onchange=e=>{filter=e.target.value;results()}
     results(previous)
     const active=$('#p-results .active')
     if(active)active.scrollIntoView({block:'nearest'})
   }
   function matches(e){
-    if(filter&&filter!==e.kind)return false
+    if(rank&&rank!==e.confidence.value||filter&&filter!==e.kind)return false
     const q=term.trim().toLowerCase()
     return !q||(e.kind+' '+(e.kind==='Factory Method'?'metoda wytwórcza ':'')+e.t.qualified+' '+e.name+' '+project.files[e.t.file].module).toLowerCase().includes(q)||
       e.slots.some(s=>s.items.some(i=>i.name.toLowerCase().includes(q)))
@@ -67,7 +79,7 @@ export function patternView(project,tests,host){
       if(!list.length)return ''
       return `<section><div class="p-category">${icon(icons[k]||shapes[k].glyph||'shapes',15)} ${esc(k)}<small>${list.length}</small></div>
         ${list.map(e=>`<button class="p-result ${e===current?'active':''}" data-act="pOpen:${e.id}" title="${esc(e.t.qualified+' · '+e.f.detail)}">
-          <span>${identifier(e.name)}</span><i class="${e.filled===3?'complete':''}" title="Obsadzone role · ${e.filled}/3">${icon(e.filled===3?'circle-check':'circle-dashed',14)}</i>
+          <span>${identifier(e.name)}</span>${certaintyBadge(e.confidence,true)}<i class="${e.filled===3?'complete':''}" title="Obsadzone role · ${e.filled}/3">${icon(e.filled===3?'circle-check':'circle-dashed',14)}</i>
         </button>`).join('')}</section>`
     }).join('')||'<p class="empty">Brak pasujących wzorców.</p>'
     root.scrollTop=scroll
@@ -99,12 +111,16 @@ export function patternView(project,tests,host){
         <button data-act="pOpen:${examples[0].id}"><span class="p-badge">${icon(icons[k]||shapes[k].glyph||'shapes',20)}</span>
         <strong>${esc(k)}</strong>${icon('chevron-right',16)}</button>
         <p>${esc(shapes[k].purpose)}</p>
+        <div class="p-ranks">${[3,2,1].map(rank=>{
+          const hits=examples.filter(e=>e.confidence.value===rank)
+          return hits.length?`<span>${certaintyBadge(hits[0].confidence,true)} ${hits[0].confidence.label} · ${hits.length}</span>`:''
+        }).join('')}</div>
         <details><summary>${icon('list',15)} Wystąpienia · ${examples.length} ${icon('chevron-down',14)}</summary>
-        <div>${examples.map(e=>`<button data-act="pOpen:${e.id}" title="${esc(e.t.qualified)}">${identifier(e.name)}<small>${e.filled}/3</small></button>`).join('')}</div>
+        <div>${examples.map(e=>`<button data-act="pOpen:${e.id}" title="${esc(e.t.qualified)}"><span>${identifier(e.name)}</span>${certaintyBadge(e.confidence,true)}<small>${e.filled}/3</small></button>`).join('')}</div>
         </details></section>`
     }).join('')
     content.innerHTML=`<div class="p-workspace p-overview-page">
-      <div class="p-heading"><div><h2>Wykryte wzorce · ${active.length}</h2><p>Wystąpienia w kodzie · ${totals}. Liczniki pokazują wykryte rodzaje wzorców w każdej grupie.</p></div>
+      <div class="p-heading"><div><h2>Wykryte wzorce · ${active.length}</h2><p>Wystąpienia w kodzie · ${totals}. Słupki pokazują pewność wykrycia. Najedź na nie, aby poznać uzasadnienie.</p></div>
       ${btn('pList','list','Katalog z uzasadnieniami','outline','Lista wystąpień')}</div>
       <div class="p-families" role="group" aria-label="Grupy wzorców">
         ${filterButton('Wszystkie','shapes',-1,library)}
@@ -130,7 +146,8 @@ export function patternView(project,tests,host){
       <div class="p-heading"><div class="p-badge">${icon(icons[current.kind]||current.glyph||'shapes',23)}</div>
         <div><h2>${identifier(current.name)}</h2><p>${esc(current.purpose)}</p>
           ${current.study?'':`<button class="p-basis" data-act="source:${current.t.file}:${current.f.line}" title="Pokaż podstawę rozpoznania w kodzie">
-            ${icon('scan-line',14)}<span>${esc(current.f.detail)}</span><small>L${current.f.line}</small></button>`}</div>
+            ${icon('scan-line',14)}<span>${esc(current.f.detail)}</span><small>L${current.f.line}</small></button>
+          <div class="p-explanation">${certaintyBadge(current.confidence)}<span>${esc(current.confidence.reason)}</span></div>`}</div>
         ${current.study?btn('mode:patterns','arrow-left','Przegląd wzorców','outline','Przegląd'):`<div class="p-score ${current.filled<3?'partial':''}" title="Role zidentyfikowane w widocznej części projektu">
           ${icon(current.filled<3?'circle-dashed':'circle-check',16)} Role · ${current.filled}/3</div>`}
       </div>

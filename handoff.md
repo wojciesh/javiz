@@ -102,3 +102,5 @@ v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza h
 1.7 · audyt 110→66, 114→54. Przypadki test/fixtures/audit. Java, npm + patterns na obu OK. Uwaga dodatkowa — nazwy własne *Executor generują fałszywe zadania, zawęzić. Dalej pewność.
 
 1.7 · poprawka synchronicznych Executorów. Edge 28 + 63 poza HTTP, 86 HTTP OK. Dalej pewność i paczka.
+
+1.7 · oznaczenia, filtr i uzasadnienia pewności. Test cinema + model OK. Dalej wersja 1.7.0 i testy paczki.

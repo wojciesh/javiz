@@ -1,7 +1,8 @@
 import {$,esc,icon,btn,role,mark,featKinds,featureInfo,linkLabels,methodIcon,isBoiler,highlight} from './ui.js'
 import {draw,fit,graphCommand} from './graph.js'
 import {systemView} from './system.js'
-import {patternView} from './pattern-view.js'
+import {confidence} from './patterns.js'
+import {patternView,certaintyBadge} from './pattern-view.js'
 
 const token=location.hash.slice(1) || sessionStorage.getItem('javiz')
 if(token) sessionStorage.setItem('javiz',token)
@@ -500,7 +501,7 @@ function catalog(){
     '<div class="chips filterchips">'+(!spring?btn('pattern:-1','','Pokaż wszystkie',!query?'selected':'','Wszystkie'):'')+
     groups.map((k,i)=>btn(spring?'features:'+k:'pattern:'+i,spring?featureInfo(k)[1]:'',k,(spring?section:query)===k?'selected':'',esc(spring?featureInfo(k)[0]:k)+' · '+count(k))).join('')+'</div>'+
     (list.length?list.map(({t,f,i})=>`<article class="catalog-row"><button data-act="${go(t,i)}">${spring?mark(t,20):icon('shapes',20)}
-      <span><b>${esc(spring?f.detail:f.kind)}</b><small>${esc(fileOf(t).module)} · ${esc(t.name)}${i>=0?'.'+esc(t.methods[i].name)+'()':''}</small>${spring?'':'<p>'+esc(f.detail)+'</p>'}</span></button>
+      <span><b>${esc(spring?f.detail:f.kind)}</b> ${spring?'':certaintyBadge(confidence(t,f))}<small>${esc(fileOf(t).module)} · ${esc(t.name)}${i>=0?'.'+esc(t.methods[i].name)+'()':''}</small>${spring?'':'<p>'+esc(f.detail)+'</p>'}</span></button>
       ${!spring?btn('pOpen:'+patterns.findIndex(p=>p.f===f),'workflow','Otwórz diagram wzorca','outline','Diagram'):''}
       ${system.endpointId(t.id,i,section==='http'?f.detail:'',f.line)>=0?btn('sysEndpoint:'+system.endpointId(t.id,i,section==='http'?f.detail:'',f.line),'route','Pokaż przebieg wywołań','outline','Przepływ'):''}
       ${i>=0?btn('trace:'+t.id+':'+i,'route','Zobacz przepływ'):''}${btn(sourceAct(t,f.line),'code-xml','Otwórz kod','outline','L'+f.line)}</article>`).join(''):'<p class="empty">Brak wyników w tym zakresie.</p>')

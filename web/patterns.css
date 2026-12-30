@@ -179,3 +179,21 @@
 .p-stack details button{display:block;position:relative;padding-right:56px;border-top:1px solid var(--border);font-size:12px}
 .p-stack small{color:var(--muted);font:11px var(--mono)}
 .p-stack button small{position:absolute;right:8px;top:10px}
+
+/* Poziom pewności i kompletność ról pozostają osobnymi oznaczeniami. */
+.p-confidence{display:inline-flex;align-items:center;gap:6px;flex:none;font:550 11px/1.45 'Inter Variable',system-ui,sans-serif;white-space:nowrap;vertical-align:middle}
+.p-confidence.rank-1{color:#ffb772}
+.p-confidence.rank-2{color:#91bdff}
+.p-confidence.rank-3{color:#5ce2bf}
+.p-confidence>span{display:inline-flex;align-items:flex-end;gap:2px;height:13px;width:13px}
+.p-confidence em{width:3px;height:5px;border-radius:1px;background:currentColor}
+.p-confidence em:nth-child(2){height:9px}
+.p-confidence em:nth-child(3){height:13px}
+.p-confidence.rank-1 em:nth-child(n+2),.p-confidence.rank-2 em:nth-child(3){opacity:.22}
+.p-ranks,.p-ranks>span,.p-explanation{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.p-ranks{font-size:11px;color:#b9c9de;gap:12px;padding:1px 0 14px}
+.p-result>span:first-child,.p-tile details button>span:first-child{flex:1}
+.p-explanation{margin-top:7px;font-size:12px;color:#b7c3d5;line-height:1.55}
+.p-explanation>.p-confidence{background:#101820;padding:4px 8px;border-radius:5px}
+.p-explanation>span:last-child{flex:1 1 270px}
+.catalog-row .p-confidence{margin-left:8px}
