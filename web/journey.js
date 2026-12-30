@@ -450,5 +450,8 @@ export function journeyView(project,network,dialog){
       case 'sysReset':prefs.picks.clear();show(index);break
     }
   }
-  return {show,action}
+  function follow(id){
+    if(prefs?.scene&&$('.sc-view')&&!$('#content').hidden)stateFor(id).scene=prefs.scene
+  }
+  return {show,action,follow}
 }

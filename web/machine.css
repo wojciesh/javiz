@@ -38,6 +38,7 @@
 .me-pattern button{color:#dfc7ff;white-space:normal;text-align:left;font-size:12px;font-weight:600;overflow-wrap:anywhere;padding:5px}
 .me-pattern small{font-size:10px;color:#b2b6d2}
 .me-pattern p{margin:6px 4px;color:#cad2ea}
+.me-panel .sc-info strong{font-size:15px}
 .me-parts{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0}
 .me-parts:before{content:'';position:absolute;top:19px;width:74%;left:13%;height:1px;background:#a792d2}
 .me-parts span{position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}
@@ -74,11 +75,12 @@
   .me-lane button{padding:4px 6px}
 }
 @container(max-width:540px){
+  .me-double .me-world{transform:none}
   .me-toolbar{flex-wrap:wrap}
   .me-toolbar .me-jump{flex:1 1 100%;width:100%}
   .me-choice label,.me-outcomes .truncate{display:none}
   .me-lane button{font-size:11px;padding:5px;top:4px}
-  .me-state{bottom:4px;font-size:11px}
+  .me-state{font-size:11px;max-width:39%}
   .sc-tabs button{font-size:11px;padding:7px 5px}
   .sc-tabs .icon{display:none}
 }

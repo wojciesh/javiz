@@ -96,6 +96,7 @@ export function machine({body,state,path,trace,seek,stop,project}){
   state.option??=options.length?options.indexOf(options.reduce((a,b)=>a.score>=b.score?a:b)):-1
   if(!options[state.option])state.option=-1
   let pair,events,snapshots,lane=0,active,drag
+  const menus=new WeakMap()
   body.innerHTML=`<div class="me-console"><div class="me-toolbar">
     <div class="me-levels">${levels.map((name,i)=>`<button data-level="${i}">${name}</button>`).join('')}</div>
     <span class="spacer"></span><button data-camera title="Przywróć ustawienie kamery" aria-label="Przywróć ustawienie kamery">${icon('focus')}</button>
@@ -120,9 +121,16 @@ export function machine({body,state,path,trace,seek,stop,project}){
     jump.disabled=!events.length
     q('.me-split').disabled=!pair.b
     branch.title=option?.label||''
+    function outcome(k){
+      if(!option)return 'Przebieg'
+      const arm=k?option.k:option.choice.selected
+      const translation=option.translated
+      return translation?'Kod '+translation.values[translation.arms.indexOf(arm)]:
+        'Wybór · '+option.choice.options[arm]
+    }
     q('.me-outcomes').innerHTML=[path,pair.b].map((p,k)=>p?
       `<button data-end="${k}" style="--ink:${inks[k]}" title="Przejdź do wyniku">
-        <b>${'AB'[k]}</b><span class="truncate">${esc(option?option.choice.options[k?option.k:option.choice.selected]:'Przebieg')}</span>
+        <b>${'AB'[k]}</b><span class="truncate">${esc(outcome(k))}</span>
         ${icon('arrow-right',14)}<strong>${esc(result(p))}</strong></button>`:'').join('')
   }
   function world(p,k,split){
@@ -135,17 +143,19 @@ export function machine({body,state,path,trace,seek,stop,project}){
       if(!p)return ''
       const s=current(p,i)
       const badge=split?'AB'[k]:pair.b?'A + B':'A'
-      const what=s.kind==='start'||s.kind==='finish'||s.kind==='decision'?s.title:s.t.name+'.'+s.name
+      const what=s.kind==='start'||s.kind==='finish'?s.title:s.kind==='decision'?s.choice.title:s.t.name+'.'+s.name
       const translated=options[state.option]?.translated
-      const answer=translated&&s.choice?.key===translated.decision.choice.key?' · '+translated.values[s.choice.selected]:''
+      const answer=s.choice?' → '+s.choice.options[s.choice.selected]+(translated&&s.choice.key===translated.decision.choice.key?' · '+translated.values[s.choice.selected]:''):''
       return `<div class="me-lane" style="--ink:${inks[k]}">
         <div class="me-now"><button data-lane="${k}" aria-pressed="${lane===k}" title="${esc(what+answer)}">
           <b>${badge}</b><span class="truncate">${esc(what)}</span>${esc(answer)}</button>
           <div class="me-state truncate">${esc(snapshots[k][s.index]||'')}</div></div>
         ${world(p,k,split)}</div>`
     }).join('')
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)
-      for(const svg of deck.querySelectorAll('svg')){svg.setCurrentTime(2);svg.pauseAnimations()}
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+    deck.querySelectorAll('svg').forEach((svg,k)=>{
+      if(reduced||i>=(k?pair.b:path).steps.length||drag){svg.setCurrentTime(2);svg.pauseAnimations()}
+    })
   }
   function details(i){
     const p=lane?pair.b:path,s=current(p,i)
@@ -154,12 +164,22 @@ export function machine({body,state,path,trace,seek,stop,project}){
     const note=state.level===0?'Kliknij serwis, aby zobaczyć klasy.':state.level===1?'Kliknij klasę, aby zobaczyć metody.':'Kliknij metodę, aby otworzyć kod.'
     side.innerHTML=`<div class="me-hint">${caption} · ${s.index+1} / ${p.steps.length}<p>${note} Przeciągnij, aby obrócić widok.</p></div>
       ${role?animation(s,role):''}${stepInfo(s)}
-      <h3>Przejdź do kroku</h3><select class="me-seek" aria-label="Przejdź do kroku">${p.steps.map(row=>
-        `<option value="${row.index}" ${selected(row.index,s.index)}>${row.index+1} · ${esc(row.t.name+'.'+row.name+(row.choice?' · '+row.title:''))}</option>`).join('')}</select>
+      <h3>Przejdź do kroku</h3><div class="me-steps"></div>
       ${pair.b?`<h3>Warunek porównania</h3><div class="me-test">${esc(options[state.option].choice.title)}</div>
         ${code(project.types[options[state.option].choice.id],options[state.option].choice.line,'Warunek')}`:''}`
     side.scrollTop=0
-    q('.me-seek').onchange=e=>seek(+e.target.value)
+    if(!menus.has(p)){
+      const menu=document.createElement('select')
+      menu.className='me-seek'
+      menu.setAttribute('aria-label','Przejdź do kroku')
+      menu.innerHTML=p.steps.map(row=>
+        `<option value="${row.index}">${row.index+1} · ${esc(row.t.name+'.'+row.name+(row.choice?' · '+row.title:''))}</option>`).join('')
+      menu.onchange=()=>seek(+menu.value)
+      menus.set(p,menu)
+    }
+    const menu=menus.get(p)
+    menu.value=s.index
+    q('.me-steps').append(menu)
     active=null
   }
   function draw(i){
@@ -185,7 +205,6 @@ export function machine({body,state,path,trace,seek,stop,project}){
   }
   function enter(target){
     const [k,i]=target.dataset.station.split('-').map(Number)
-    const p=k?pair.b:path
     lane=k
     if(state.level===2)stop()
     else{

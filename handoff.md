@@ -1,5 +1,11 @@
 # Javiz
 
+1.9.0 · Finał feature/wizualizacje-przeplywow, commity lokalne. EXE, ZIP 198 plików SHA-256 OK, 4 PNG build/1.9.0. Javiz - wizualizacje.lnk → EXE + kino-orbita. Stare skróty bez zmian. build -Test -Package, npm test na EXE, 194 starty × 3, 153 pary, flows 86 OK. Model statyczny. Próbki czyste.
+
+Edge · wszystkie 3 widoki × 80 cn, 97 dalet, 13 fixture OK. 151 porównań, maks. 3820 kroków. Bufor listy kroków, zmiana startu w aktywnym widoku. Wersja 1.9.0.
+
+Regresja · test/scene-projects.mjs dla lokalnych projektów i triggerów. Dalej pakiet 1.9.0, skrót dla Kina.
+
 1+4 · Maszyna domyślna. Edge test/scenes.mjs OK, Kino 200/402/404, role, kroki, źródła, kilka usług. Dalej regresja wszystkich startów, ergonomia i paczka.
 
 1+4 · comparison.js → alternatywy, powiązanie liczbowego wyniku z warunkiem adaptera. assembly.js → rzut obrotowy. machine.js → poziomy i porównanie. Dalej CSS, Edge, testy próbek.

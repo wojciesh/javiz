@@ -48,7 +48,7 @@ export function route(project,engine,entry,picks,roles){
   for(const row of run.steps){
     if(row.kind==='remote'||row.kind==='message'){
       const l=row.link
-      if(l.to>=0&&l.target>=0){
+      if(types[l.to]?.methods[l.target]){
         append({...row,id:l.to,mi:l.target,line:types[l.to].methods[l.target].line,callLine:row.line},row.id,l.protocol+' · '+l.route)
       }else append(row,null,l.protocol+' · '+l.route)
     }else if(row.kind==='call'||row.kind==='async')append(row,row.caller,row.title)
@@ -121,7 +121,8 @@ export function sceneViewer(project,entries,engine){
     }
     slider.oninput=()=>seek(+slider.value)
     play.onclick=()=>timer?stop():state.step===scene.length-1?seek(0,true):tick()
-    speed.onchange=()=>{if(timer)tick()}
+    speed.value=prefs.sceneSpeed||'1'
+    speed.onchange=()=>{prefs.sceneSpeed=speed.value;if(timer)tick()}
     view.onclick=e=>{
       const b=e.target.closest('button')
       if(!b)return

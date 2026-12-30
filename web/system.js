@@ -185,7 +185,7 @@ export function systemView(project,host) {
         if(!term&&!onlyCross){open=new Set(services.map((s,i)=>i));lists()}
         return
       }
-      case 'sysEndpoint':return go(id)
+      case 'sysEndpoint':journey.follow(id);return go(id)
       case 'sysHome':
         starts.select(0);onlyCross=false;term=''
         return host.navigate({mode:'system',query:'',group:'journey',section:''})
