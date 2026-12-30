@@ -122,3 +122,5 @@ v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza h
 1.8 · Indeks gotowy, build -Test OK. cn 42 pliki/1206 wpisów, dalet 7/281 bez testów. SnakeYAML 2.5 lokalnie, SHA-256 w build.ps1. Dalej UI i testy Edge.
 
 1.8 · Zakładka Konfiguracja gotowa. Edge fixture + cn + dalet OK, 640–1536 px. Karty, moduły, profile, źródła, porównanie, kod. Dalej paczka 1.8.0, regresja, skróty, ZIP.
+
+1.8 · Finał 1.8.0. EXE/ZIP build/1.8.0, 198 plików zgodnych SHA-256, skróty zaktualizowane. Java PS 5.1/7, npm test na EXE, configuration, system, flows 86, starts 91 + 13, patterns 120 OK. CHANGES 7 sekcji/3 linki. Próbki czyste. Wybór użytkownika przed wdrożeniem — build/1.8.0/Wizualizacje.html (1 maszyna, 2 miasto, 3 zespół, 4 dwa losy, 5 paszport, 6 awaria).
