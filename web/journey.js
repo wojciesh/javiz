@@ -402,7 +402,7 @@ export function journeyView(project,network,dialog){
   function action(act,id,arm){
     if(!prefs)return
     switch(act){
-      case 'sysScenes':prefs.scene='team';return show(index)
+      case 'sysScenes':prefs.scene='machine';return show(index)
       case 'sysDiagram':prefs.scene='';return show(index)
       case 'sysAlt':return toggleBranch(id,arm)
       case 'sysFold':

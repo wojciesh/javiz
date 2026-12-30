@@ -1,5 +1,9 @@
 # Javiz
 
+1+4 · Maszyna domyślna. Edge test/scenes.mjs OK, Kino 200/402/404, role, kroki, źródła, kilka usług. Dalej regresja wszystkich startów, ergonomia i paczka.
+
+1+4 · comparison.js → alternatywy, powiązanie liczbowego wyniku z warunkiem adaptera. assembly.js → rzut obrotowy. machine.js → poziomy i porównanie. Dalej CSS, Edge, testy próbek.
+
 1+4 · HTTP 402/404/410 OK. Propagacja tylko jawny status lub wybrany błąd. Inne wyjątki domyślne mogą wynikać z jednej iteracji. Edge scenes, flows 52+34 OK.
 
 1+4 · FlowPlan odczytuje jawny status wyjątku. scenarios.run propaguje przerwanie synchroniczne i źródło. Dalej regresja, wybór rozgałęzienia, scena 3D.

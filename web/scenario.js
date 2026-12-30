@@ -185,7 +185,11 @@ export function scenarios(project,network){
         frame.at=op.line
         switch(op.kind){
           case 'invoke':case 'external':{
+            const start=steps.length
             const result=invocation(frame,op,where)
+            const previous=ops[i-1]
+            if(previous?.kind==='new'&&previous.line===op.line&&steps[start]?.kind==='call')
+              steps[start].created=previous.text
             if(propagates(result))return result
             break
           }

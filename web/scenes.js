@@ -3,8 +3,9 @@ import {patternIndex} from './patterns.js'
 import {triggerTitle} from './starts.js'
 import {team} from './team.js'
 import {city} from './city.js'
+import {machine} from './machine.js'
 
-const views={team:['Zespół na zmianie','workflow',team],city:['Miasto nocą','map',city]}
+const views={machine:['Maszyna 3D','boxes',machine],city:['Miasto nocą','map',city],team:['Zespół na zmianie','workflow',team]}
 export const tones=['#59e2c3','#90baff','#edabff','#ffc07d','#bdaeFF','#77ddff','#fa97af','#abe289']
 export const tone=id=>tones[id%tones.length]
 export const code=(t,line,text)=>btn('source:'+t.file+':'+line,'code-xml','Zobacz kod · L'+line,'sc-code',(text?esc(text)+' · ':'')+'L'+line)

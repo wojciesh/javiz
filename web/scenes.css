@@ -14,7 +14,7 @@
 .sc-player input{flex:1;min-width:42px;accent-color:var(--teal);cursor:pointer}
 .sc-player select{flex:none}
 .sc-view select{background:#1b222e;border:1px solid #354050;font-size:12px;padding:7px;border-radius:6px;min-width:0;max-width:100%}
-.sc-side{background:#151b24;overflow:auto;min-width:0;padding:20px;border-left:1px solid var(--border);overflow-wrap:anywhere}
+.sc-side{display:block;background:#151b24;overflow:auto;min-width:0;padding:20px;border-left:1px solid var(--border);overflow-wrap:anywhere}
 .sc-body h3,.sc-caption{margin:0 0 12px;color:#99aac0;letter-spacing:1px;font-size:11px;font-weight:600;text-transform:uppercase}
 .sc-side h3{margin-top:24px}
 .sc-caption{flex-wrap:wrap}
