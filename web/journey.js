@@ -272,7 +272,7 @@ export function journeyView(project,network,dialog){
       ${branch(s,prefs.picks,false)}
       <span class="j-connector">${icon('chevron-down',15)}</span></li>`
     const title=route+(route&&s.headline===endpoint.path?'':`<span class="j-main">${esc(s.headline)}</span>`)+`<code>${esc(s.sub)}</code>`
-    const input=s.kind==='start'&&model.plan.input?`<span class="j-input">Treść żądania <code>${esc(model.plan.input)}</code></span>`:''
+    const input=s.kind==='start'&&!endpoint.group&&model.plan.input?`<span class="j-input">Treść żądania <code>${esc(model.plan.input)}</code></span>`:''
     return `<li class="j-step j-${s.kind} ${s.business?'':'j-muted'}" style="--j:${s.tint};--svc:${s.accent}" id="step-${i}" data-index="${i}">
       <button class="j-number" data-act="sysStep:${i}" title="${esc(s.label)}">${number}</button>
       <article><button class="j-action" data-act="${s.act}" title="${esc(s.tip)}">

@@ -11,6 +11,11 @@ import static javiz.SystemIndex.ann;
 /** Deklaracje punktów wejścia i miejsca rejestracji pracy poza bieżącym przebiegiem. */
 final class Launches {
     record Launch(String group,String label,String detail,Tree body,String target) {}
+    private static final Set<String> EXECUTORS=Set.of("Executor","ExecutorService","ThreadPoolExecutor",
+        "ScheduledExecutorService","ScheduledThreadPoolExecutor","ForkJoinPool","TaskExecutor","AsyncTaskExecutor",
+        "ThreadPoolTaskExecutor","SimpleAsyncTaskExecutor","VirtualThreadTaskExecutor","ExecutorCompletionService","CompletionService");
+    private static final Set<String> TIMERS=Set.of("Timer","ScheduledExecutorService","ScheduledThreadPoolExecutor",
+        "TaskScheduler","ThreadPoolTaskScheduler","SimpleAsyncTaskScheduler","ConcurrentTaskScheduler");
     private final Map<String,String> types;
     private final Map<String,ExpressionTree> locals=new HashMap<>();
     private final Set<String> parents=new HashSet<>();
@@ -53,7 +58,9 @@ final class Launches {
             standalone=false;
         }
         if(!standalone)return;
-        if(name.equals("run")&&(parents.contains("CommandLineRunner")||parents.contains("ApplicationRunner")))
+        if(name.equals("run")&&parents.contains("Thread")&&params.isEmpty())
+            add.add("thread","Thread.run","Po uruchomieniu instancji wątku przez start()",at);
+        else if(name.equals("run")&&(parents.contains("CommandLineRunner")||parents.contains("ApplicationRunner")))
             add.add("startup",parents.contains("CommandLineRunner")?"CommandLineRunner":"ApplicationRunner","Po uruchomieniu aplikacji",at);
         else if(name.equals("afterPropertiesSet")&&parents.contains("InitializingBean"))
             add.add("startup","InitializingBean","Inicjalizacja komponentu",at);
@@ -66,7 +73,7 @@ final class Launches {
         else if(async&&m.getReturnType()!=null&&!m.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.PRIVATE))
             add.add("thread","@Async","Po wywołaniu przez komponent Springa",at);
         else if(name.equals("main")&&m.getModifiers().getFlags().contains(javax.lang.model.element.Modifier.STATIC)
-                &&params.matches("(java.lang.)?String\\[\\]"))
+                &&params.matches("(java\\.lang\\.)?String\\[\\]"))
             add.add("startup","main","Uruchomienie programu",at);
     }
 
@@ -115,18 +122,16 @@ final class Launches {
                 if(a.get(index) instanceof LiteralTree)return null;
                 return callback("thread","Thread.start","Nowy wątek",a.get(index));
             }
-            if(parents.contains("Thread")&&key.equals("this"))return new Launch("thread","Thread.start","Nowy wątek",null,"this");
-            if(type.endsWith("Thread")&&!type.equals("Thread"))return callback("thread","Thread.start","Nowy wątek",receiver);
         }
         if(args.isEmpty())return null;
-        if(method.startsWith("schedule")&&args.size()>1&&type.matches("Timer|.*(?:Scheduler|ScheduledExecutorService|ScheduledThreadPoolExecutor)")){
+        if(method.startsWith("schedule")&&args.size()>1&&TIMERS.contains(type)){
             String timing=args.stream().skip(1).map(Object::toString).collect(Collectors.joining(", "));
             return callback("schedule",type+"."+method,timing,args.getFirst());
         }
         if((method.equals("startVirtualThread")&&type.equals("Thread"))||
                 (method.equals("start")&&key.matches("(java\\.lang\\.)?Thread\\.of(Virtual|Platform)\\(\\).*")))
             return callback("thread",key+"."+method,"Nowy wątek",args.getFirst());
-        if((method.equals("execute")||method.equals("submit"))&&type.matches(".*Executor(Service)?|ForkJoinPool")
+        if((method.equals("execute")||method.equals("submit"))&&EXECUTORS.contains(type)
                 ||method.matches("runAsync|supplyAsync")&&type.equals("CompletableFuture"))
             return callback("thread",type+"."+method,"Wykonanie asynchroniczne",args.getFirst());
         return null;

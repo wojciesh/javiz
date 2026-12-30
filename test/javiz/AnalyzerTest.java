@@ -21,7 +21,9 @@ public final class AnalyzerTest {
         assert type(demo,"com.example.orders.service.OrderService").patterns().stream().anyMatch(f->f.kind().equals("Architektura warstwowa"));
         var tasks=new Analyzer().analyze(Path.of("test/fixtures/tasks"),false).index().program();
         var starts=tasks.triggers();
-        assert starts.size()==12 : starts;
+        assert starts.size()==13 : starts;
+        assert starts.stream().anyMatch(x->x.label().equals("Thread.run"));
+        assert starts.stream().noneMatch(x->x.label().contains("RetryExecutor"));
         assert starts.stream().filter(x->x.group().equals("schedule")).count()==5;
         assert starts.stream().anyMatch(x->x.detail().contains("expiry.delay"));
         var callbacks=starts.stream().filter(x->x.body()!=null).toList();

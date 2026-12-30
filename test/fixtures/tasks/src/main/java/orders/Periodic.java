@@ -28,6 +28,8 @@ class Periodic {
         new Thread(this::ignore);
         service.schedule(this::ignore, 60);
         service.execute(this::ignore);
+        RetryExecutor retries = new RetryExecutor();
+        retries.execute(this::ignore);
     }
     void ignore(){}
     void cancelExpired(){ release(); }
@@ -41,4 +43,11 @@ class Periodic {
 class DailyReport implements Runnable {
     public void run(){ exportSales(); }
     void exportSales(){}
+}
+class RetryExecutor {
+    void execute(Runnable job){ job.run(); }
+}
+class PrintWorker extends Thread {
+    public void run(){ sendToPrinter(); }
+    void sendToPrinter(){}
 }

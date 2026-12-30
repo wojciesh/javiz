@@ -390,9 +390,7 @@ final class FlowPlan {
                 if(Set.of("orElseGet","or","switchIfEmpty").contains(method)){
                     ops.add(new Op("if",line(t),"Wartość jest dostępna",0,List.of(new Arm("Tak",List.of()),new Arm("Nie",callbacks))));
                 } else {
-                    boolean executor=Set.of("execute","submit").contains(method)
-                            && (field.contains("Executor")||field.contains("ForkJoinPool")||receiver.matches("(?i).*(executor|threadpool).*"));
-                    String k=method.endsWith("Async")||executor||Set.of("subscribe","startVirtualThread").contains(method)?"async":
+                    String k=method.endsWith("Async")||Set.of("subscribe","startVirtualThread").contains(method)?"async":
                             Set.of("forEach","forEachOrdered").contains(method)?"loop":"callback";
                     ops.add(step(k,t,method,new Arm("Funkcja",callbacks)));
                 }
