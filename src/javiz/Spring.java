@@ -133,7 +133,7 @@ final class Spring {
                 found.add(new Finding("Strategy", "Interfejs ma " + variants.size() + " implementacje. Mogą reprezentować wymienne strategie.", type.line()));
             for (Method method : type.methods()) {
                 if (method.annotations().contains("Bean"))
-                    found.add(new Finding("Metoda wytwórcza", method.name() + "() tworzy lub dostarcza " + method.returns() + ".", method.line()));
+                    found.add(new Finding("Factory Method", method.name() + "() tworzy lub dostarcza " + method.returns() + ".", method.line()));
                 if (method.annotations().stream().anyMatch(a -> a.endsWith("EventListener")))
                     found.add(new Finding("Observer", method.name() + "() nasłuchuje zdarzeń Spring.", method.line()));
             }

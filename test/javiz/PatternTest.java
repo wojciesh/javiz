@@ -24,7 +24,7 @@ public class PatternTest {
         Map.entry("Flyweight","Palette"),
         Map.entry("Proxy","Restricted"),
         Map.entry("Abstract Factory","Theme"),
-        Map.entry("Metoda wytwórcza","Dialog Theme"),
+        Map.entry("Factory Method","Dialog Theme"),
         Map.entry("Builder","Form"),
         Map.entry("Prototype","Address"),
         Map.entry("Singleton","Settings Registry Options")

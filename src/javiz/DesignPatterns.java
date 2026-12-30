@@ -88,7 +88,7 @@ final class DesignPatterns {
             if (op.abstractMethod && resultType(op)!=null) factories.add(op);
             if (t.name().endsWith("Factory") && !op.method.annotations().contains("Bean") && !op.abstractMethod && !op.result().equals("void") &&
                     (op.created.contains(op.result()) || !op.created.isEmpty() && op.name().matches("(create|make|build|new).*")))
-                t.patterns().add(new Finding("Metoda wytwórcza",op.name()+"() tworzy obiekt typu "+op.method.returns()+".",op.method.line()));
+                t.patterns().add(new Finding("Factory Method",op.name()+"() tworzy obiekt typu "+op.method.returns()+".",op.method.line()));
         }
         if (factories.isEmpty()) return;
         List<Evidence> creators=new ArrayList<>(), products=new ArrayList<>(), variants=new ArrayList<>();
@@ -103,7 +103,7 @@ final class DesignPatterns {
             products.add(type(product,"Typ produktu"));
             List<Evidence> overrides=impl.stream().map(m->m.at("Utworzenie konkretnego produktu")).toList();
             variants.addAll(overrides);
-            add(t,"Metoda wytwórcza",
+            add(t,"Factory Method",
                 factory.name()+"() pozostawia wybór produktu implementacji.",factory.method.line(),
                 overrides,List.of(factory.named("Metoda wytwórcza")),List.of(type(product,"Zwracany kontrakt")));
         }

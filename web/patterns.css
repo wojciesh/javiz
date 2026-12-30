@@ -138,9 +138,14 @@
 .p-home{margin:12px 12px 0;justify-content:flex-start;padding:10px}
 .p-home.on{background:#193b38;color:#85ecd8}
 .p-overview-page .p-heading,.p-study .p-heading{justify-content:space-between;flex-wrap:wrap}
+.p-families{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:18px}
+.p-families button{border:1px solid var(--border);background:var(--panel);padding:8px 11px;font-size:12px;gap:7px}
+.p-families small{font:11px var(--mono);color:var(--muted)}
+.p-families button:hover,.p-families button[aria-pressed=true]{color:var(--teal);background:var(--tealBg);border-color:#31625e}
+.p-families button[aria-pressed=true] small{color:inherit}
 .p-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:15px;align-items:start}
 .p-tile{background:var(--panel);border:1px solid #303947;border-radius:12px;padding:14px 16px 0}
-.p-tile>button{padding:0 0 10px;width:100%;text-align:left;gap:12px;font-size:14px;color:#e3eaf5}
+.p-tile>button{white-space:normal;overflow-wrap:anywhere;padding:0 0 10px;width:100%;text-align:left;gap:12px;font-size:14px;color:#e3eaf5}
 .p-tile strong,.p-absent button span{flex:1}
 .p-tile .p-badge{height:36px;width:36px;border-radius:9px}
 .p-tile p,.p-absent p{margin:0 0 12px;color:#acb8ca;line-height:1.55;font-size:12.5px}

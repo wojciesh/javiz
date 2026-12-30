@@ -1,4 +1,12 @@
 // Schemat opisuje oczekiwane role. Każde przypisanie ma osobną lokalizację w indeksie.
+export const families=[
+  {name:'Kreacyjne',icon:'boxes',kinds:['Factory Method','Abstract Factory','Builder','Prototype','Singleton']},
+  {name:'Strukturalne',icon:'blocks',kinds:['Adapter','Bridge','Composite','Decorator','Facade','Flyweight','Proxy']},
+  {name:'Behawioralne',icon:'waypoints',kinds:['Chain of Responsibility','Command','Iterator','Mediator','Memento',
+    'Observer','State','Strategy','Template Method','Visitor']},
+  {name:'Architektura i dane',icon:'layers',kinds:['Architektura warstwowa','Porty i adaptery','Warstwa aplikacyjna','Repository']}
+]
+
 export const shapes={
   'Chain of Responsibility':{
     glyph:'link-2',
@@ -197,12 +205,12 @@ export const shapes={
     roles:[['Klient','Rozpoczyna budowanie obiektu.','component'],['Budowniczy','Gromadzi wartości pól.','blocks'],
       ['Produkt','Jest wynikiem budowania.','box']],edges:['konfiguruje','tworzy']
   },
-  'Metoda wytwórcza':{
+  'Factory Method':{
     example:['Eksport raportu',
       'Eksporter definiuje przebieg pracy i korzysta z metody tworzącej dokument.',
       'Eksporter PDF dostarcza własną wersję metody tworzącej dokument.',
       'Gotowy dokument ma wspólny interfejs niezależnie od formatu.'],
-    purpose:'Twórca udostępnia metodę, która dostarcza obiekt określonego typu.',
+    purpose:'Metoda wytwórcza dostarcza produkt przez wspólny kontrakt. Podklasy mogą wybierać typ tworzonego obiektu.',
     roles:[['Twórca','Zawiera metodę wytwórczą.','component'],['Metoda','Tworzy lub dostarcza obiekt.','square-function'],
       ['Produkt','Określa typ wyniku.','box']],edges:['deklaruje','zwraca']
   },
@@ -283,7 +291,8 @@ export function patternIndex(project,tests=false){
   }
   function bind(t,f){
     if(f.roles?.length)return f.roles.map(points=>points.filter(p=>ok(types[p.type])).map(p=>
-      site(types[p.type],p.line,p.method,p.why,p.label||types[p.type].name)))
+      site(types[p.type],p.line,p.method,p.why,p.label&&p.label!==types[p.type].name?
+        types[p.type].name+'.'+p.label:types[p.type].name)))
     const inc=incoming[t.id],out=outgoing[t.id],m=matchMethod(t,f)
     const callers=inc.filter(usage)
     const deps=out.filter(l=>usage(l)&&!['dto','record','entity','enum'].includes(types[l.to].role))
@@ -329,7 +338,7 @@ export function patternIndex(project,tests=false){
         return [outbound(out.filter(l=>l.kind==='implements'),types),own,outbound(deps,types)]
       case 'Facade':
         return [inbound(callers,types),own,outbound(deps,types)]
-      case 'Metoda wytwórcza':{
+      case 'Factory Method':{
         if(!m)return [[site(t)],[],[]]
         const mi=t.methods.indexOf(m)
         const product=resolve(t,firstType(m.returns),mi)

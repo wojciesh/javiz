@@ -1,6 +1,6 @@
 import {$,esc,icon,btn,mark,highlight} from './ui.js'
 import {connections} from './technology.js'
-import {patternIndex,shapes} from './patterns.js'
+import {patternIndex,shapes,families} from './patterns.js'
 
 const stages=['Schemat','Klasy','Metody','Kod']
 const colors=['#76b8ff','#bb9cff','#57dbb6']
@@ -9,7 +9,7 @@ const place=p=>method(p)?method(p).name+'()':p?.why
 const identifier=s=>esc(s).replace(/([a-z0-9])(?=[A-Z])|([A-Z])(?=[A-Z][a-z])|\.(?=\w)/g,'$&<wbr>')
 const src=p=>'source:'+p.t.file+':'+p.line
 const icons={'Strategy':'git-fork','Porty i adaptery':'plug','Architektura warstwowa':'layers',
-  'Warstwa aplikacyjna':'route','Observer':'radio','Repository':'database','Metoda wytwórcza':'box','Builder':'blocks'}
+  'Warstwa aplikacyjna':'route','Observer':'radio','Repository':'database','Factory Method':'box','Builder':'blocks'}
 const clamp=(x,low,high)=>Math.min(high,Math.max(low,x))
 const coord=n=>Math.round(n*10)/10
 
@@ -17,8 +17,8 @@ export function patternView(project,tests,host){
   const entries=patternIndex(project,tests)
   const stack=connections(project,tests)
   const kinds=[...new Set(entries.map(e=>e.kind))]
-  const states=new Map(),library=Object.keys(shapes)
-  let expanded=false
+  const states=new Map(),library=families.flatMap(f=>f.kinds)
+  let expanded=false,family=-1
   const observer=new ResizeObserver(wires)
   let current,state,level=1,term='',filter='',lastFile=-1,lines,stageEl
   function sidebar(query){
@@ -56,7 +56,7 @@ export function patternView(project,tests,host){
   function matches(e){
     if(filter&&filter!==e.kind)return false
     const q=term.trim().toLowerCase()
-    return !q||(e.kind+' '+e.t.qualified+' '+e.name+' '+project.files[e.t.file].module).toLowerCase().includes(q)||
+    return !q||(e.kind+' '+(e.kind==='Factory Method'?'metoda wytwórcza ':'')+e.t.qualified+' '+e.name+' '+project.files[e.t.file].module).toLowerCase().includes(q)||
       e.slots.some(s=>s.items.some(i=>i.name.toLowerCase().includes(q)))
   }
   function results(scroll=0){
@@ -83,9 +83,17 @@ export function patternView(project,tests,host){
       </details>`).join('')}</div></section>`
   }
   function overview(content){
-    const missing=library.filter(k=>!kinds.includes(k))
+    const scope=families[family]?.kinds||library
+    const active=scope.filter(k=>kinds.includes(k))
+    const missing=scope.filter(k=>!kinds.includes(k))
     const list=k=>entries.filter(e=>e.kind===k)
-    const tiles=kinds.map(k=>{
+    const totals=active.reduce((count,k)=>count+list(k).length,0)
+    const filterButton=(label,glyph,id,group)=>{
+      const count=group.filter(k=>kinds.includes(k)).length
+      return `<button data-act="pFamily:${id}" aria-pressed="${family===id}" title="${esc(label)} · wykryto ${count} z ${group.length}">
+        ${icon(glyph,15)}${esc(label)} <small>${count}/${group.length}</small></button>`
+    }
+    const tiles=active.map(k=>{
       const examples=list(k)
       return `<section class="p-tile">
         <button data-act="pOpen:${examples[0].id}"><span class="p-badge">${icon(icons[k]||shapes[k].glyph||'shapes',20)}</span>
@@ -96,14 +104,18 @@ export function patternView(project,tests,host){
         </details></section>`
     }).join('')
     content.innerHTML=`<div class="p-workspace p-overview-page">
-      <div class="p-heading"><div><h2>Wykryte wzorce · ${kinds.length}</h2><p>${entries.length} wystąpień w bieżącym zakresie plików. Wybierz wzorzec lub rozwiń listę klas.</p></div>
+      <div class="p-heading"><div><h2>Wykryte wzorce · ${active.length}</h2><p>Wystąpienia w kodzie · ${totals}. Liczniki pokazują wykryte rodzaje wzorców w każdej grupie.</p></div>
       ${btn('pList','list','Katalog z uzasadnieniami','outline','Lista wystąpień')}</div>
-      <div class="p-tiles">${tiles}</div>
+      <div class="p-families" role="group" aria-label="Grupy wzorców">
+        ${filterButton('Wszystkie','shapes',-1,library)}
+        ${families.map((f,i)=>filterButton(f.name,f.icon,i,f.kinds)).join('')}
+      </div>
+      ${tiles?`<div class="p-tiles">${tiles}</div>`:'<p class="empty">Brak dopasowań. Rozwiń niewykryte wzorce, aby zobaczyć schematy.</p>'}
       ${missing.length?`<details class="p-absent" ${expanded?'open':''}><summary>${icon('bookmark',16)} Niewykryte wzorce · ${missing.length} ${icon('chevron-down',15)}</summary>
       <p>Te wzorce są w bibliotece Javiz. W wybranym zakresie plików nie znaleziono ich przykładów.</p>
       ${missing.map(k=>`<button data-act="pLearn:${library.indexOf(k)}">${icon(icons[k]||shapes[k].glyph||'shapes',17)}
         <span><strong>${esc(k)}</strong><small>${esc(shapes[k].purpose)}</small></span> Schemat ${icon('chevron-right',14)}</button>`).join('')}</details>`:''}
-      ${technologyList()}</div>`
+      ${family<0?technologyList():''}</div>`
     const absent=$('.p-absent')
     if(absent)absent.ontoggle=()=>{expanded=absent.open}
   }
@@ -280,6 +292,12 @@ export function patternView(project,tests,host){
     alignOperation()
   }
   function action(act,id,j){
+    if(act==='pFamily'){
+      family=id
+      overview($('#content'))
+      $('.p-families [aria-pressed="true"]').focus({preventScroll:true})
+      return
+    }
     if(!current)return
     switch(act){
       case 'pLevel':return zoom(id*100)
