@@ -85,40 +85,25 @@ final class Spring {
         return features;
     }
 
-    static void patterns(List<Type> types, Collection<Link> links) {
+    static void patterns(List<Type> types, Collection<Link> links,List<FileInfo> files) {
         Map<Integer, Set<Integer>> implementations = new HashMap<>();
-        Set<Integer> withService = new HashSet<>(), withRepository = new HashSet<>();
         Map<Integer, Set<Type>> ports = new HashMap<>();
-        Map<Integer, Type> webServices = new HashMap<>();
         for (Link link : links) {
             Type from = types.get(link.from()), to = types.get(link.to());
+            if(files.get(from.file()).test()&&!files.get(to.file()).test())continue;
             if (link.kind().equals("implements") && from.kind().equals("class"))
                 implementations.computeIfAbsent(to.id(), k -> new HashSet<>()).add(from.id());
-            if (from.role().equals("controller") && to.role().equals("service")) {
-                withService.add(to.id());
-                if (link.kind().equals("call")) webServices.putIfAbsent(from.id(),to);
-            }
             if (from.role().equals("service") && to.kind().equals("interface") &&
                     !to.role().equals("repository") && Set.of("field","inject").contains(link.kind()))
                 ports.computeIfAbsent(to.id(), k -> new LinkedHashSet<>()).add(from);
-            if (from.role().equals("service") && to.role().equals("repository")) withRepository.add(from.id());
         }
         for (Type type : types) {
             List<Finding> found = type.patterns();
             String name = type.name();
-            Type webService = webServices.get(type.id());
-            if (webService != null && type.methods().stream().flatMap(m->m.features().stream()).anyMatch(f->f.kind().equals("http")))
-                found.add(new Finding("Warstwa aplikacyjna", "Kontroler HTTP deleguje operacje do serwisu " + webService.name() + ".", type.line()));
-            if (withService.contains(type.id()) && withRepository.contains(type.id()))
-                found.add(new Finding("Architektura warstwowa", "Kontroler korzysta z serwisu, który zależy od repozytorium.", type.line()));
             if (type.role().equals("repository"))
                 found.add(new Finding("Repository", "Adnotacja @Repository lub rozszerzenie interfejsu repozytorium.", type.line()));
             if (type.annotations().contains("Builder") || type.annotations().contains("SuperBuilder"))
                 found.add(new Finding("Builder", "Adnotacja generatora budowniczego Lombok.", type.line()));
-            if (name.endsWith("Adapter") && links.stream().anyMatch(l -> l.from() == type.id() && l.kind().equals("implements")))
-                found.add(new Finding("Adapter", "Nazwa kończy się na Adapter, klasa implementuje lokalny interfejs.", type.line()));
-            if (name.endsWith("Facade") && type.fields().size() > 1)
-                found.add(new Finding("Facade", "Fasada z kilkoma zależnościami rozpoznana po nazwie i polach.", type.line()));
             Set<Integer> variants = implementations.getOrDefault(type.id(), Set.of());
             for (Type consumer : ports.getOrDefault(type.id(),Set.of())) {
                 Optional<Type> adapter = variants.stream().sorted().map(types::get)
@@ -129,11 +114,7 @@ final class Spring {
                     found.add(new Finding("Porty i adaptery", consumer.name() + " zależy od interfejsu " + name +
                             ", którego implementacja " + adapter.get().name() + " leży w osobnym pakiecie infrastruktury lub ma nazwę adaptera.", type.line()));
             }
-            if (variants.size() > 1)
-                found.add(new Finding("Strategy", "Interfejs ma " + variants.size() + " implementacje. Mogą reprezentować wymienne strategie.", type.line()));
             for (Method method : type.methods()) {
-                if (method.annotations().contains("Bean"))
-                    found.add(new Finding("Factory Method", method.name() + "() tworzy lub dostarcza " + method.returns() + ".", method.line()));
                 if (method.annotations().stream().anyMatch(a -> a.endsWith("EventListener")))
                     found.add(new Finding("Observer", method.name() + "() nasłuchuje zdarzeń Spring.", method.line()));
             }

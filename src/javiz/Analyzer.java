@@ -100,7 +100,7 @@ final class Analyzer {
         if (files.isEmpty()) throw new IOException("Nie odczytano żadnego pliku Java w UTF-8.");
         resolveLinks();
         var network = system.build();
-        Spring.patterns(types, links);
+        Spring.patterns(types, links, files);
         patterns.detect();
         return new Snapshot(new Index(root.getFileName().toString(), demo, String.join(", ", versions),
                 files, types, links, warnings, network, flow.program()), sources);

@@ -98,3 +98,5 @@ v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza h
 1.7 · panel Przepływ, system i flows OK, Edge starts OK, 52+28 i 34+93. Dalej demo, audyt, paczka.
 
 1.7 · kino-orbita, 26/26, Maven OK, HTTP 200/402/409/400 OK. FolderPicker demo SetFolder + WM_COMMAND IDOK zwraca prawidłowy katalog. AddPlace zależne od powłoki. Dalej audyt (Basket fałszywy Observer), pewność i paczka.
+
+1.7 · audyt 110→66, 114→54. Przypadki test/fixtures/audit. Java, npm + patterns na obu OK. Uwaga dodatkowa — nazwy własne *Executor generują fałszywe zadania, zawęzić. Dalej pewność.

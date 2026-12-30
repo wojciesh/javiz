@@ -27,13 +27,19 @@ final class DesignPatterns {
             if (!files.get(types.get(l.from()).file()).test() || files.get(types.get(l.to()).file()).test())
                 incoming.computeIfAbsent(l.to(),k->new ArrayList<>()).add(l);
         }
+        Map<String,Type> caching=new HashMap<>();
+        for(Type t:types)if(t.annotations().contains("EnableCaching")&&!files.get(t.file()).test())
+            caching.put(files.get(t.file()).module(),t);
         for (Type t:types) {
+            framework(t,caching.get(files.get(t.file()).module()));
             creation(t);
             structure(t);
             behavior(t);
         }
-        // Dwie implementacje same w sobie są słabszą wskazówką niż rozpoznana relacja ról.
-        for(int id:specialized) types.get(id).patterns().removeIf(p->p.kind().equals("Strategy"));
+        for(Type t:types)if(!specialized.contains(t.id())){
+            listener(t);
+            strategy(t);
+        }
     }
 
     private PatternFacts info(Type t) { return facts.get(t.id()); }
@@ -55,6 +61,89 @@ final class DesignPatterns {
                             List<Evidence> left,List<Evidence> center,List<Evidence> right) {
         if (t.patterns().stream().anyMatch(f->f.kind().equals(kind)&&f.line()==line)) return;
         t.patterns().add(new Finding(kind,detail,line,List.of(left,center,right)));
+    }
+
+    private void framework(Type t,Type caching){
+        if(t.role().equals("controller"))layers(t);
+        if(caching!=null&&Set.of("service","component","repository").contains(t.role())){
+            for(Operation op:ops(t))if(op.method.annotations().contains("Cacheable")&&
+                    op.method.access().equals("public")&&!op.isStatic){
+                add(t,"Proxy",op.name()+"() ma @Cacheable, a moduł włącza @EnableCaching. Pośrednik może powstać podczas uruchomienia Springa.",
+                    op.method.line(),List.of(op.named("Operacja objęta buforowaniem")),
+                    List.of(type(caching,"Konfiguracja @EnableCaching, klasa pośrednika jest generowana")),
+                    List.of(op.at("Kod wykonywany przy braku wpisu w pamięci podręcznej")));
+            }
+        }
+        if(t.name().endsWith("Facade")&&t.fields().stream().filter(f->!delegates(t,f).isEmpty()).count()>=2)
+            t.patterns().add(new Finding("Facade","Fasada deleguje operacje do co najmniej dwóch zależności.",t.line()));
+        if(t.name().endsWith("Adapter")&&bases(t).isEmpty()&&!info(t).parents.isEmpty()){
+            List<Operation> mapped=ops(t).stream().filter(op->op.method.annotations().contains("Override")&&
+                !op.params.isEmpty()&&!op.calls.isEmpty()&&!op.created.isEmpty()).toList();
+            if(!mapped.isEmpty()){
+                Operation op=mapped.getFirst();
+                List<Evidence> inputs=out(t).stream().filter(l->l.method()==op.index&&l.kind().equals("signature")&&
+                    op.params.contains(types.get(l.to()).name())).map(l->type(types.get(l.to()),"Typ tłumaczonych danych")).toList();
+                String parent=info(t).parents.stream().sorted().findFirst().orElseThrow();
+                add(t,"Adapter","Klasa tłumaczy dane w metodzie @Override. Kontrakt "+parent+" pochodzi spoza indeksu.",
+                    t.line(),List.of(new Evidence(t.id(),-1,t.line(),"Nazwa z deklaracji typu, brak źródła kontraktu",parent)),
+                    methods(mapped,"Tłumaczenie danych"),inputs);
+            }
+        }
+    }
+
+    private boolean repository(Type target){
+        return target.role().equals("repository")||target.name().endsWith("Repository")&&children(target).stream()
+            .anyMatch(c->c.role().equals("repository"));
+    }
+
+    private void layers(Type controller){
+        List<Evidence> routes=new ArrayList<>(),calls=new ArrayList<>(),services=new ArrayList<>();
+        for(Link l:out(controller)){
+            if(!l.kind().equals("call")||l.method()<0)continue;
+            Method m=controller.methods().get(l.method());
+            if(m.features().stream().noneMatch(f->f.kind().equals("http")))continue;
+            Type target=types.get(l.to());
+            List<Type> choices=info(target).abstractType?children(target):List.of(target);
+            for(Type service:choices){
+                if(!service.role().equals("service"))continue;
+                for(Operation op:ops(service)){
+                    if(!op.name().equals(l.label())||l.target()>=0&&!op.overrides(ops(target).get(l.target())))continue;
+                    routes.add(ops(controller).get(l.method()).at("Obsługa żądania HTTP"));
+                    calls.add(usage(l,"Delegowanie do "+target.name()+"."+l.label()+"()"));
+                    services.add(op.at("Realizacja w serwisie"));
+                    List<Evidence> repositories=out(service).stream().filter(r->Set.of("field","inject","call").contains(r.kind()))
+                        .map(r->types.get(r.to())).distinct().filter(this::repository)
+                        .map(r->type(r,"Repozytorium serwisu")).toList();
+                    if(!repositories.isEmpty())add(service,"Architektura warstwowa","Kontroler korzysta z serwisu, który zależy od repozytorium.",
+                        service.line(),List.of(usage(l,"Wywołanie serwisu")),List.of(op.at("Operacja serwisu")),repositories);
+                }
+            }
+        }
+        if(!services.isEmpty())add(controller,"Warstwa aplikacyjna","Kontroler HTTP wywołuje operacje serwisu bezpośrednio lub przez kontrakt.",
+            controller.line(),routes,calls,services);
+    }
+
+    private void strategy(Type t){
+        if(!info(t).abstractType||t.name().matches(".*(Observer|Listener|Factory|State|Command)")||
+                ops(t).stream().noneMatch(op->op.abstractMethod))return;
+        Set<Type> candidates=new LinkedHashSet<>(children(t));
+        for(Type child:new ArrayList<>(candidates))if(info(child).abstractType)candidates.addAll(children(child));
+        List<Type> choices=candidates.stream().filter(c->!info(c).abstractType&&c.kind().equals("class")
+            &&!c.name().matches("^(DemoOffline|Offline|Mock|Stub|Fake|NoOp).*")
+            &&ops(c).stream().anyMatch(m->ops(t).stream().anyMatch(m::overrides)||
+                bases(c).stream().anyMatch(b->ops(b).stream().anyMatch(m::overrides)))).toList();
+        if(choices.size()<2||choices.size()==2&&choices.stream().anyMatch(c->c.name().startsWith("Demo")))return;
+        List<Link> clients=in(t).stream().filter(l->l.from()!=t.id()&&Set.of("field","inject","call").contains(l.kind())).toList();
+        if(clients.isEmpty())return;
+        boolean direct=choices.stream().allMatch(c->bases(c).contains(t));
+        String why="Klient korzysta ze wspólnego kontraktu. Wykryto "+choices.size()+" wymiennych implementacji.";
+        List<Evidence> impl=new ArrayList<>();
+        for(Type c:choices)for(Operation op:ops(c))
+            if(!op.abstractMethod&&(ops(t).stream().anyMatch(op::overrides)||!direct&&bases(c).stream().anyMatch(b->ops(b).stream().anyMatch(op::overrides))))
+                impl.add(op.at("Metoda implementacji"));
+        if(impl.stream().map(Evidence::type).distinct().count()<2)return;
+        add(t,"Strategy",why,t.line(),clients.stream().map(l->usage(l,"Użycie strategii")).toList(),
+            methods(ops(t).stream().filter(m->m.abstractMethod).toList(),"Operacja kontraktu"),impl);
     }
 
     private void creation(Type t) {
@@ -88,18 +177,28 @@ final class DesignPatterns {
                         callers,builder,List.of(type(product,"Produkt zwracany przez "+op.name()+"()")));
                 }
             }
-            if (op.abstractMethod && resultType(op)!=null) factories.add(op);
-            if (t.name().endsWith("Factory") && !op.method.annotations().contains("Bean") && !op.abstractMethod && !op.result().equals("void") &&
-                    (op.created.contains(op.result()) || !op.created.isEmpty() && op.name().matches("(create|make|build|new).*")))
-                t.patterns().add(new Finding("Factory Method",op.name()+"() tworzy obiekt typu "+op.method.returns()+".",op.method.line()));
+            if(!op.abstractMethod||op.result().equals("void")||op.method.annotations().contains("Bean"))continue;
+            Type product=resultType(op);
+            boolean named=op.name().matches("(create|make|build|new)([A-Z].*)?")&&t.name().matches(".*(Factory|Creator)");
+            if(product!=null&&(info(product).abstractType||named))factories.add(op);
+            if(product==null&&named){
+                List<Operation> providers=children(t).stream().flatMap(c->ops(c).stream())
+                    .filter(m->m.overrides(op)&&!m.products.isEmpty()).toList();
+                if(providers.size()<2)continue;
+                add(t,"Factory Method",op.name()+"() pozostawia wybór produktu implementacjom. Typ wyniku pochodzi spoza indeksu.",
+                    op.method.line(),methods(providers,"Utworzenie i zwrot produktu"),List.of(op.named("Metoda wytwórcza")),
+                    providers.stream().map(m->new Evidence(m.type.id(),m.index,m.method.line(),"Produkt widoczny w ciele metody",
+                        String.join(", ",new TreeSet<>(m.products)))).toList());
+                specialized.add(t.id());
+            }
         }
         if (factories.isEmpty()) return;
         List<Evidence> creators=new ArrayList<>(), products=new ArrayList<>(), variants=new ArrayList<>();
         for (Operation factory:factories) {
             Type product=resultType(factory);
             List<Operation> impl=children(t).stream().flatMap(c->ops(c).stream()).filter(m->m.overrides(factory)
-                && !m.abstractMethod && !m.created.isEmpty() && out(m.type).stream().anyMatch(l->l.kind().equals("new")
-                && l.method()==m.index && (l.to()==product.id()||out(types.get(l.to())).stream()
+                && !m.abstractMethod && !m.products.isEmpty() && out(m.type).stream().anyMatch(l->l.kind().equals("new")
+                && l.method()==m.index && m.products.contains(types.get(l.to()).name()) && (l.to()==product.id()||out(types.get(l.to())).stream()
                     .anyMatch(p->inheritance(p)&&p.to()==product.id())))).toList();
             if (impl.isEmpty()) continue;
             creators.add(factory.at("Deklaracja operacji tworzącej"));
@@ -211,7 +310,8 @@ final class DesignPatterns {
                     ops(contract).stream().anyMatch(m::overrides)).toList();
                 if (forwarded.isEmpty()) continue;
                 boolean proxy=t.name().endsWith("Proxy")||!t.name().endsWith("Decorator")&&
-                    forwarded.stream().anyMatch(m->m.guarded||m.assigned.contains(f.name()));
+                    forwarded.stream().anyMatch(m->m.assigned.contains(f.name())||m.guarded&&
+                        m.calls.stream().filter(c->c.receiver().equals(f.name())&&c.name().equals(m.name())).count()==1);
                 List<Type> targets=contract!=dependency?List.of(dependency):children(dependency).stream().filter(c->c!=t&&!info(c).abstractType&&
                     c.fields().stream().noneMatch(a->raw(a.type()).equals(dependency.name()))).toList();
                 List<Evidence> wrapped=targets.isEmpty()?List.of(field(t,f,"Pole obiektu docelowego")):
@@ -283,7 +383,7 @@ final class DesignPatterns {
                 ops(contract).stream().noneMatch(action::overrides)) continue;
             boolean named=contract.name().endsWith("Command")||t.name().endsWith("Command");
             // Samo execute(callback) to również popularna sygnatura usług i strategii.
-            if (!named && (!action.params.isEmpty() || contract.name().endsWith("Strategy") ||
+            if (!named && (!action.params.isEmpty() || !action.result().equals("void") || contract.name().endsWith("Strategy") ||
                 t.patterns().stream().anyMatch(p->p.kind().equals("Decorator")||p.kind().equals("Proxy")))) continue;
             List<Evidence> recipients=new ArrayList<>();
             for (Type owner:List.of(t,contract)) for (Field f:owner.fields()) {
@@ -375,9 +475,20 @@ final class DesignPatterns {
         }
     }
 
+    private void listener(Type t){
+        if(t.kind().equals("interface")&&t.name().matches(".*(Listener|Observer)")){
+            List<Operation> callbacks=ops(t).stream().filter(op->op.result().equals("void")).toList();
+            List<Evidence> sources=in(t).stream().filter(l->l.kind().equals("call")&&callbacks.stream()
+                .anyMatch(m->m.name().equals(l.label()))).map(l->usage(l,"Powiadomienie odbiorcy")).toList();
+            List<Evidence> handlers=children(t).stream().flatMap(c->ops(c).stream()).filter(m->callbacks.stream().anyMatch(m::overrides))
+                .map(m->m.at("Reakcja na powiadomienie")).toList();
+            if(!sources.isEmpty()&&!handlers.isEmpty())add(t,"Observer","Nadawca przekazuje powiadomienie przez kontrakt odbiorcy. Indeks zawiera jego implementację.",
+                t.line(),sources,callbacks.stream().map(op->op.named("Sygnał odbiorcy")).toList(),handlers);
+        }
+    }
     private void observer(Type t) {
         for (Field f:t.fields()) {
-            if (!many(f)) continue;
+            if (!many(f)||bases(t).stream().anyMatch(p->fieldTypes(t,f).contains(p)))continue;
             boolean registration=ops(t).stream().anyMatch(m->m.invokes(f.name(),"add")||m.invokes(f.name(),"addIfAbsent"));
             if(!registration)continue;
             for (Type listener:fieldTypes(t,f)) {
@@ -429,7 +540,7 @@ final class DesignPatterns {
     private void template(Type t) {
         if (!info(t).abstractType||children(t).isEmpty())return;
         for(Operation plan:ops(t)) {
-            if (plan.abstractMethod||plan.isStatic||plan.method.returns().isEmpty()) continue;
+            if (plan.abstractMethod||plan.isStatic||plan.method.returns().isEmpty()||plan.calls.size()<2&&!plan.guarded) continue;
             List<Evidence> hooks=new ArrayList<>(), overrides=new ArrayList<>();
             for(Operation hook:ops(t)) {
                 if(!hook.abstractMethod||!plan.invokes("this",hook.name()))continue;

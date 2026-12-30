@@ -326,8 +326,14 @@ export function patternIndex(project,tests=false){
         return [routes,inbound(calls,types),outbound(calls,types)]
       }
       case 'Repository':{
-        const refs=out.filter(l=>l.kind==='signature'&&types[l.to].role==='entity')
-        return [inbound(callers,types),own,refs.map(l=>site(types[l.to]))]
+        const signatures=out.filter(l=>l.kind==='signature'&&l.method>=0)
+        const entities=signatures.filter(l=>types[l.to].role==='entity')
+        const refs=entities.length?entities:signatures.filter(l=>/^(find|save|persist|load)/.test(t.methods[l.method].name)
+          &&t.methods[l.method].returns.split(/\W+/).includes(types[l.to].name))
+        const clients=[...callers]
+        for(const parent of out.filter(l=>l.kind==='implements'&&types[l.to].name.endsWith('Repository')))
+          clients.push(...incoming[parent.to].filter(usage))
+        return [inbound(clients,types),own,refs.map(l=>site(types[l.to]))]
       }
       case 'Builder':{
         const ann=t.annotations.find(a=>a.endsWith('Builder'))

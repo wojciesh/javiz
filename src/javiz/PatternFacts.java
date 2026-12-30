@@ -48,7 +48,8 @@ final class PatternFacts {
         final List<Call> calls = new ArrayList<>();
         final Set<String> created = new HashSet<>(), assigned = new HashSet<>(), returned = new HashSet<>();
         final List<String> params;
-        final Set<String> iterated=new HashSet<>();
+        final Set<String> iterated=new HashSet<>(), products=new HashSet<>();
+        final Map<String,String> constructed=new HashMap<>();
         final Map<String,String> aliases=new HashMap<>();
         boolean guarded, copyConstructor;
 
@@ -72,6 +73,8 @@ final class PatternFacts {
                     return super.visitEnhancedForLoop(t,p);
                 }
                 @Override public Void visitVariable(VariableTree t,Void p) {
+                    if(t.getInitializer() instanceof NewClassTree n)
+                        constructed.put(t.getName().toString(),raw(n.getIdentifier().toString()));
                     String source=key(t.getInitializer());
                     if (!source.isEmpty()) aliases.put(t.getName().toString(),source);
                     return super.visitVariable(t,p);
@@ -89,7 +92,9 @@ final class PatternFacts {
                     return super.visitConditionalExpression(t,p);
                 }
                 @Override public Void visitReturn(ReturnTree t,Void p) {
+                    if(t.getExpression() instanceof NewClassTree n)products.add(raw(n.getIdentifier().toString()));
                     String result=key(t.getExpression());
+                    if(constructed.containsKey(result))products.add(constructed.get(result));
                     if (!result.isEmpty()) {
                         returned.add(result);
                         if (aliases.containsKey(result)) returned.add(aliases.get(result));

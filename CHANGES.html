@@ -67,6 +67,14 @@
   <section>
     <h2>Wydania</h2>
     <article>
+      <h3>2026-12-30 — <span class="changed">Audyt detektorów na dwóch projektach</span></h3>
+      <ul>
+        <li>W kodzie produkcyjnym cn-mediaconnector liczba sugestii zmieniła się ze 110 do 66, a w daletAssetIndexer ze 114 do 54. Różnica obejmuje odrzucone oraz dodane dopasowania. Same liczby nie są miarą trafności.</li>
+        <li>Sama adnotacja @Bean i zwrócenie nowego obiektu przez operację biznesową nie wystarczają do przypisania Factory Method. Strategy wymaga klienta i wymiennych implementacji. Pomijane są warianty wyłącznie testowe. Sprawdzenie cyklu zwracające boolean nie wystarcza do wykrycia Command.</li>
+        <li>Analizator rozwiązuje wywołania przez kontrakt serwisu i repozytorium. Rozpoznaje też zewnętrzne kontrakty adapterów, jawne powiadomienia odbiorców i przesłanki użycia pośrednika pamięci podręcznej. Weryfikacja objęła 120 diagramów oraz komplet ról w Kinie Orbita.</li>
+      </ul>
+    </article>
+    <article>
       <h3>2026-12-30 — <span class="changed">Kino Orbita w menu projektu i oknie wyboru katalogu</span></h3>
       <ul>
         <li>Aplikacja Spring Boot obsługuje rezerwacje miejsc, wycenę zamówienia, płatność w lokalnym symulatorze i wydawanie biletów. Harmonogram zwalnia miejsca po upływie terminu zapłaty. Javiz czyta kod bez uruchamiania serwera kina.</li>

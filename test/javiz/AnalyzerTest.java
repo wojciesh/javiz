@@ -86,7 +86,7 @@ public final class AnalyzerTest {
             List<Link> calls=index.links().stream().filter(l->l.kind().equals("call")).toList();
             assert calls.size()==2;
             assert calls.get(0).target()==1 && calls.get(1).target()==0;
-            assert type(index,"a.Port").patterns().stream().anyMatch(f->f.kind().equals("Strategy"));
+            assert type(index,"a.Port").patterns().stream().noneMatch(f->f.kind().equals("Strategy"));
             Type job=type(index,"b.Job");
             assert job.methods().get(2).features().stream().filter(f->f.detail().equals("publishEvent(Settings)")).count()==2;
             var ops=index.program().methods().stream().filter(p->p.type()==job.id()&&p.method()==3).findFirst().orElseThrow().body();
