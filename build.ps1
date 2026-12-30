@@ -16,7 +16,7 @@ if ($Test) {
     Invoke-JavizBuildTool java @('-ea','-cp','out/test;out','javiz.PatternTest')
 }
 if (!$Package) { return }
-$version = '1.5.0'
+$version = '1.6.0'
 $dest = Join-Path $PSScriptRoot "build/$version"
 if (Test-Path -LiteralPath "$dest/Javiz") {
     $dest = Join-Path $dest (Get-Date -Format 'yyyyMMdd-HHmmss')
@@ -28,7 +28,7 @@ $inputFolder = Join-Path $stage 'input'
 $null = New-Item -Type Directory -Path $inputFolder
 Invoke-JavizBuildTool javac (@('--release','21','-encoding','UTF-8','-d',$classes) + $sources)
 Invoke-JavizBuildTool jar @('--create','--file',"$inputFolder/javiz.jar",'--main-class','javiz.Main','-C',$classes,'.','web')
-Copy-Item -Recurse -LiteralPath 'order-service' -Destination $inputFolder
+Copy-Item -Recurse -LiteralPath 'order-service','pattern-catalog' -Destination $inputFolder
 Copy-Item -LiteralPath 'out/FolderPicker.exe' -Destination $inputFolder
 Invoke-JavizBuildTool jpackage @('--type','app-image','--name','Javiz','--app-version',$version,'--dest',$dest,
     '--input',$inputFolder,'--main-jar','javiz.jar','--main-class','javiz.Main','--icon','web/logo.ico',

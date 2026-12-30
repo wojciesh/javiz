@@ -128,7 +128,9 @@ export function patternView(project,tests,host){
     ctx.insertAdjacentHTML('beforeend',`<div class="p-levels" aria-label="Poziom szczegółowości">${stages.slice(0,current.study?1:4).map((s,i)=>btn('pLevel:'+i,'',s,'',s)).join('')}</div>`)
     content.innerHTML=`<div class="p-workspace ${current.study?'p-study':''}">
       <div class="p-heading"><div class="p-badge">${icon(icons[current.kind]||current.glyph||'shapes',23)}</div>
-        <div><h2>${identifier(current.name)}</h2><p>${esc(current.purpose)}</p></div>
+        <div><h2>${identifier(current.name)}</h2><p>${esc(current.purpose)}</p>
+          ${current.study?'':`<button class="p-basis" data-act="source:${current.t.file}:${current.f.line}" title="Pokaż podstawę rozpoznania w kodzie">
+            ${icon('scan-line',14)}<span>${esc(current.f.detail)}</span><small>L${current.f.line}</small></button>`}</div>
         ${current.study?btn('mode:patterns','arrow-left','Przegląd wzorców','outline','Przegląd'):`<div class="p-score ${current.filled<3?'partial':''}" title="Role zidentyfikowane w widocznej części projektu">
           ${icon(current.filled<3?'circle-dashed':'circle-check',16)} Role · ${current.filled}/3</div>`}
       </div>

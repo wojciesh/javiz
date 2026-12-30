@@ -31,7 +31,7 @@ public class PatternTest {
     );
 
     public static void main(String[] args) throws Exception {
-        Index index=new Analyzer().analyze(Path.of("test/fixtures/patterns"),false).index();
+        Index index=new Analyzer().analyze(Path.of("pattern-catalog"),false).index();
         assert index.warnings().isEmpty();
         for (var entry:expected.entrySet()) {
             Set<String> found=new TreeSet<>();
@@ -54,7 +54,9 @@ public class PatternTest {
             }
             assert found.equals(Set.of(entry.getValue().split(" "))) : entry+" wykryto "+found;
         }
-        for (Type t:index.types()) if(t.name().startsWith("Fake")) assert t.patterns().isEmpty() : t.name()+t.patterns();
+        Index negative=new Analyzer().analyze(Path.of("test/fixtures/patterns"),false).index();
+        assert negative.warnings().isEmpty();
+        for (Type t:negative.types()) assert t.patterns().isEmpty() : t.name()+t.patterns();
         Index variants=new Analyzer().analyze(Path.of("test/fixtures/pattern-variants"),false).index();
         assert variants.warnings().isEmpty();
         Map<String,String> extra=Map.of("Invoice","Memento","InvoiceBuilder","Builder","Results","Iterator",

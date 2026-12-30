@@ -26,7 +26,7 @@ public final class Main {
         Map.entry("ui.js","text/javascript"), Map.entry("icons.svg","image/svg+xml"),
         Map.entry("inter.woff2","font/woff2"), Map.entry("inter-ext.woff2","font/woff2"),
         Map.entry("logo.svg","image/svg+xml"));
-    private final Path demo;
+    private final Path demo, catalog;
     private final RecentProjects recent = new RecentProjects();
     private final AtomicBoolean busy = new AtomicBoolean();
     private final AtomicLong lastActive = new AtomicLong(System.currentTimeMillis());
@@ -36,6 +36,7 @@ public final class Main {
     private Main() throws Exception {
         Path location = Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
         demo = location.resolve("order-service");
+        catalog = location.resolve("pattern-catalog");
     }
 
     public static void main(String[] args) throws Exception {
@@ -59,7 +60,7 @@ public final class Main {
 
     private Session load(Path dir) throws IOException {
         dir = dir.toRealPath();
-        boolean isDemo = dir.equals(demo);
+        boolean isDemo = dir.equals(demo) || dir.equals(catalog);
         Snapshot data = new Analyzer().analyze(dir,isDemo);
         String revision = UUID.randomUUID().toString();
         byte[] response = ("{\"rev\":\""+revision+"\",\"data\":"+Model.json(data.index())+"}").getBytes(StandardCharsets.UTF_8);
@@ -121,11 +122,12 @@ public final class Main {
                 }
                 try { respond(req,200,snapshot.data.sources().get(Integer.parseInt(parts[2]))); }
                 catch (IndexOutOfBoundsException | NumberFormatException e) { respond(req,404,"Nieznany plik."); }
-            } else if (Set.of("open","demo","refresh").contains(path) || path.startsWith("recent/")) {
+            } else if (Set.of("open","demo","catalog","refresh").contains(path) || path.startsWith("recent/")) {
                 if (!busy.compareAndSet(false,true)) { respond(req,409,"Trwa już otwieranie projektu."); return; }
                 try {
                     Path folder = switch (path) {
                         case "demo" -> demo;
+                        case "catalog" -> catalog;
                         case "refresh" -> snapshot.path();
                         case "open" -> selectDirectory(snapshot);
                         default -> recent.resolve(path.substring("recent/".length()));

@@ -88,3 +88,5 @@ v1.6 · 22/22 w test/fixtures/patterns. 26 wystąpień demonstracyjnych. Pattern
 v1.6 · Filtry 5+7+10+4, kanoniczna nazwa Factory Method. Edge design-patterns.mjs 26 diagramów x 3 role → kod OK. Dalej dodatkowe odmiany wzorców i regresja.
 
 v1.6 · 9 dodatkowych implementacji w test/fixtures/pattern-variants, javac 21 + build -Test i nawigacja 78 ról OK. Dalej katalog przykładowy i paczka.
+
+v1.6.0 finał · menu projektu → Przykłady 22 wzorców, pattern-catalog (3 pliki Java). Uzasadnienie → źródło. Nazwy i kolejność Refactoring.Guru 22/22. EXE testy npm, browser, patterns 114+110, system i flows 34+52 OK. Bez testów 6 rodzajów klasycznych konektor, 8 indeksator. Statyczne heurystyki. ZIP build\1.6.0 zweryfikowany (188 wpisów), podglądy obok, skróty zaktualizowane, CHANGES 6 sekcji i 2 linki OK. Próbki bez zmian.

@@ -103,6 +103,7 @@ async function load(path) {
     past=[];future=[];expanded.clear();expandedNodes.clear()
     prepareSystem()
     section=''; mode=types.length?'deps':'architecture'; mi=-1;group='';side=null;limit=3;query=''
+    if(project.demo&&project.name==='pattern-catalog')mode='patterns'
     if(project.network.endpoints.length&&(!previous||previousEndpoint)){
       const endpoints=project.network.endpoints
       const prior=previousEndpoint?endpoints.findIndex(e=>e.type===focus&&e.path===previousEndpoint.path&&e.verb===previousEndpoint.verb):-1
@@ -242,7 +243,7 @@ function tabs(){
 function status(){
   const all=types.filter(enabled)
   $('#status').innerHTML=`<span class="ok">${icon('circle-check',14)} Indeks gotowy</span>
-    <i></i><span>${icon('file-code-2',14)} ${num(files.length)} plików Java</span>
+    <i></i><span>${icon('file-code-2',14)} ${num(files.length)} ${files.length===1?'plik':files.length<=4?'pliki':'plików'} Java</span>
     <span>${icon('box',14)} ${num(types.length)} typów</span><span>${icon('workflow',14)} ${num(links.length)} relacji</span>
     ${all.length!==types.length?'<span>Widoczne typy · '+num(all.length)+'</span>':''}
     ${project.warnings.length?btn('warnings','triangle-alert','Ostrzeżenia','warnings',String(project.warnings.length)):''}
@@ -611,6 +612,7 @@ function help(){
     <h4>Mapa systemu</h4>
     <p>Strzałki pokazują kierunek komunikacji między usługami. Kliknij przewód, aby zobaczyć obie strony połączenia, kod i prowadzące do niego endpointy. W przepływie kliknij krok wywołania HTTP lub publikacji wiadomości.</p>
     <h4>Wzorce</h4>
+    <p>W menu nazwy projektu wybierz <b>Przykłady 22 wzorców</b>, aby zobaczyć wszystkie grupy z katalogu Refactoring.Guru na przykładach w Javie. Liczniki pokazują liczbę wykrytych rodzajów względem wielkości grupy. Architektura i dane to dodatkowe schematy Javiz.</p>
     <p>Przegląd pokazuje wykryte wzorce i liczbę wystąpień każdego z nich. Rozwiń „Niewykryte wzorce”, aby poznać także pozostałe schematy. Wybierz zakładkę nad diagramem lub kliknij rolę, aby przejść od schematu przez klasy i metody do źródeł.</p>
     <p>Wskaźnik ról opisuje pokrycie schematu w bieżącym zakresie plików. Jest to sugestia oparta na strukturze projektu. Puste miejsce może oznaczać również zależność zewnętrzną lub kod niewidoczny w indeksie.</p>
     <h4>Graf zależności</h4>
@@ -644,11 +646,12 @@ function action(text,el){
   if(modal.open&&!['prevMatch','nextMatch'].includes(a))modal.close()
   if(a.startsWith('sys'))return system.action(a,id,i)
   switch(a){
-    case 'open':case 'refresh':case 'demo':return load(a)
+    case 'open':case 'refresh':case 'demo':case 'catalog':return load(a)
     case 'retry':return load('index')
     case 'recent':return projectMenu(el)
     case 'reopen':return load('recent/'+v)
-    case 'project':return projectMenu(el,btn('open','folder-open','Otwórz projekt','','Otwórz projekt')+btn('refresh','refresh-cw','Odśwież indeks','','Odśwież indeks')+btn('demo','boxes','Projekt przykładowy','','Projekt przykładowy'))
+    case 'project':return projectMenu(el,btn('open','folder-open','Otwórz projekt','','Otwórz projekt')+btn('refresh','refresh-cw','Odśwież indeks','','Odśwież indeks')+btn('demo','boxes','Projekt przykładowy','','Projekt przykładowy')+
+      btn('catalog','shapes','Otwórz przykłady wszystkich 22 wzorców','','Przykłady 22 wzorców'))
     case 'settings':return menu(el,'<h4>Ustawienia widoku</h4>'+option('map','Minimapa')+option('boiler','Pokaż boilerplate')+option('tests','Pokaż testy')+option('values','Typy danych i sygnatury')+btn('help','circle-help','Pomoc','','Pomoc i skróty'))
     case 'filters':return menu(el,'<h4>Zakres indeksu</h4>'+option('tests','Pokaż testy')+option('boiler','Pokaż boilerplate')+option('values','Typy danych i sygnatury')+
       '<h4>Kierunek grafu</h4>'+[['both','Oba kierunki'],['in','Przychodzące'],['out','Wychodzące']].map(([key,label])=>btn('dir:'+key,key===direction?'circle-dot':'',label,'option '+(key===direction?'checked':''),label)).join(''))

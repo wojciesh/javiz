@@ -11,13 +11,16 @@ for(const k of groups){
   assert.equal(shape.edges.length,2,k)
   assert.equal(shape.example.length,4,k)
 }
-await preview('test/fixtures/patterns',async (p,errors)=>{
+await preview(null,async (p,errors)=>{
   const act=a=>p.locator('[data-act="'+a+'"]').first().click()
   const capture=async name=>{
     await p.waitForTimeout(100)
     await p.screenshot({path:'out/'+name+'.png'})
   }
-  await act('mode:patterns')
+  await act('project')
+  await act('catalog')
+  await p.waitForSelector('.p-tile')
+  assert.match(await p.title(),/pattern-catalog/)
   assert.equal(await p.locator('.p-tile').count(),22)
   assert.equal(await p.locator('.p-absent button').count(),4)
   for(const [i,family] of families.entries()){
@@ -68,9 +71,16 @@ await preview('test/fixtures/patterns',async (p,errors)=>{
   await p.locator('.p-result').first().click()
   await act('pLevel:1')
   await capture('State')
+  await p.locator('.p-basis').click()
+  await p.waitForSelector('.reader .here')
+  assert.match(await p.locator('.reader .here').textContent(),/Phase phase/)
+  await p.keyboard.press('Escape')
   await p.locator('#p-filter').selectOption('')
   await p.locator('#p-search').fill('metoda wytwórcza')
   assert.equal(await p.locator('.p-result').count(),3)
+  await act('project')
+  await act('demo')
+  await p.waitForSelector('.j-start')
   assert.deepEqual(errors,[])
   console.log('Edge OK · 22 wzorce, 26 diagramów, 78 przejść od klasy do kodu')
 })
