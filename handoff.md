@@ -1,5 +1,7 @@
 # Javiz
 
+2 · Miasto gotowe. Edge test/scenes.mjs OK, A/B Kino, test/fixtures/services. Dalej 1+4 i wyjątki.
+
 3 · Zespół gotowy. Java -Test, Edge test/scenes.mjs OK. Skrót lokalny Javiz - wizualizacje.lnk → Javiz.cmd kino-orbita. Dalej 2 Miasto.
 
 2026-12-30 · feature/wizualizacje-przeplywow od dev 2afe236. „javiz 2” → build/1.8.0/Wizualizacje.html. Kolejno 3 Zespół, 2 Miasto, 1+4 Maszyna 3D z dwiema ścieżkami. Start z Przepływu. Każdy etap → test, commit, podgląd.

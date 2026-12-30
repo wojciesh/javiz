@@ -2,8 +2,9 @@ import {$,esc,icon,btn} from './ui.js'
 import {patternIndex} from './patterns.js'
 import {triggerTitle} from './starts.js'
 import {team} from './team.js'
+import {city} from './city.js'
 
-const views={team:['Zespół na zmianie','workflow',team]}
+const views={team:['Zespół na zmianie','workflow',team],city:['Miasto nocą','map',city]}
 export const tones=['#59e2c3','#90baff','#edabff','#ffc07d','#bdaeFF','#77ddff','#fa97af','#abe289']
 export const tone=id=>tones[id%tones.length]
 export const code=(t,line,text)=>btn('source:'+t.file+':'+line,'code-xml','Zobacz kod · L'+line,'sc-code',(text?esc(text)+' · ':'')+'L'+line)
@@ -20,7 +21,8 @@ function rolesByType(project){
       }
     })
   }
-  return (id,mi)=> (found.get(id)||[]).filter(r=>r.sites.some(s=>s.mi===mi||s.mi<0))
+  return (id,mi)=> (found.get(id)||[]).filter(r=>r.sites.some(s=>s.mi===mi)||
+      r.sites.every(s=>s.mi<0)&&r.pattern.t.id===id)
     .sort((a,b)=>score(b)-score(a))
   function score(r){
     return (r.sites.some(s=>s.mi>=0)?4:0)+(r.pattern.t.id===r.sites[0].t.id?2:0)+r.pattern.confidence.value

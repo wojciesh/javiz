@@ -21,6 +21,7 @@ public final class Main {
         Map.entry("starts.js","text/javascript"),
         Map.entry("scenes.js","text/javascript"), Map.entry("scenes.css","text/css"),
         Map.entry("team.js","text/javascript"),
+        Map.entry("city.js","text/javascript"),
         Map.entry("journey.js","text/javascript"), Map.entry("scenario.js","text/javascript"),
         Map.entry("patterns.js","text/javascript"),
         Map.entry("technology.js","text/javascript"),

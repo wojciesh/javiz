@@ -69,3 +69,41 @@
   .crew-message .icon:not(.crew-wire .icon){display:none}
 }
 @media(prefers-reduced-motion:reduce){.sc-view *{animation:none!important;transition:none!important}}
+
+/* Miasto nocą */
+.city{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#0a1222}
+.city-bar,.city-key{display:flex;align-items:center;gap:8px;padding:12px 15px}
+.city-bar strong{min-width:0;flex:1;font:13px var(--mono)}
+.city-bar span{font-weight:700}
+.city-bar button{background:#1b263b;flex:none}
+.city-a,.city-key span:first-child{color:#4ce6cd}
+.city-b,.city-key span:nth-child(2){color:#ffa26d}
+.city-key span:nth-child(3){color:#c9a0ff}
+.city-key{gap:15px;flex-wrap:wrap;font-size:11px;color:#a8bdd9}
+.city-key small{font-size:11px}
+.city-key span:before{content:'●';margin-right:5px}
+.city-map{overflow:auto;background:radial-gradient(ellipse at 70% 70%,#1e2b5444,transparent),radial-gradient(#253651 1px,transparent 1px) 0 0/14px 14px}
+.city-grid{position:relative;margin:auto}
+.city-grid text{font:600 13px var(--mono);letter-spacing:1px;fill:#93b5d7}
+.city-roads{stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.city-roads path{opacity:.6}
+.city-roads .city-pulse{stroke-width:4;stroke-dasharray:.12 .88;filter:drop-shadow(0 0 5px currentColor);stroke:#fff;opacity:1;animation:commute 1.65s ease-in-out forwards}
+@keyframes commute{to{stroke-dashoffset:-.88}}
+.city-tower{display:block;position:absolute;width:156px;height:143px;padding:0;color:var(--ink);border:1px solid transparent}
+.city-tower:hover:enabled,.city-tower[aria-current]{color:var(--ink);background:#22345170;border-color:var(--ink);box-shadow:inset 0 0 24px #77caff29}
+.city-tower svg{display:block;width:100%;height:118px}
+.city-tower[aria-current] svg,.city-tower .lit{filter:drop-shadow(0 0 6px var(--ink))}
+.city-tower .lit{fill:white}
+.city-tower b{display:inline-block;font:600 12px var(--mono);background:#0d172b;padding:4px 3px;border-radius:4px}
+.city-method{padding:7px 0;border-top:1px solid var(--border)}
+.city-method .sc-links{margin:2px 6px}
+.city-method [data-visit]{border:1px solid #364257;padding:4px 7px;font:12px var(--mono)}
+.city-method [aria-current=true]{color:#0a1728;background:var(--teal)}
+@container(max-width:780px){
+  .city{height:clamp(380px,52vh,600px)}
+  .city-key{gap:7px}
+}
+@container(max-width:540px){
+  .city-bar strong,.city-bar .city-a{display:none}
+  .city-bar,.city-key{padding:8px}
+}
