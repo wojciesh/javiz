@@ -21,7 +21,7 @@ function business(t,m,depth) {
 }
 
 function resultOf(m,plan,ret) {
-  if(ret.failed)return {failed:true,line:ret.line}
+  if(ret.failed)return ret
   const variable=/ResponseEntity|HttpEntity|ServerResponse|ModelAndView|HttpServletResponse/.test(m.returns+m.params)
   const status=ret.status||plan.status||(variable?'':'200')
   const type=['204','205','304'].includes(status)?'void':targetType(targetType(m.returns))
@@ -53,7 +53,7 @@ export function scenarios(project,network){
       const key=frame.key+'/'+where
       const value=picks.get(key)??preferred
       const selected=options[value]!==undefined?value:preferred
-      const entry={key,title,options,selected,preferred,id:frame.id,mi:frame.mi,line:frame.at}
+      const entry={key,title,options,selected,preferred,id:frame.id,mi:frame.mi,line:frame.at,at:steps.length}
       if(configurable)choices.push(entry)
       return entry
     }
@@ -105,12 +105,16 @@ export function scenarios(project,network){
         else while(frame.deferred.length&&!truncated)frame.deferred.shift()()
       }
       stack.delete(key)
-      if(frame.call)frame.call.methodEnd=steps.length
+      if(frame.call){
+        frame.call.methodEnd=steps.length
+        frame.call.value=frame.exit?.value
+        if(frame.exit?.failed)frame.call.exception=frame.exit
+      }
       for(const row of frame.forks){
         row.methodEnd=steps.length
         row.methodExit=frame.exit
       }
-      if(!parent&&endpoint.group)return {failed:!!frame.exit?.failed,line:frame.exit?.line||(callback?endpoint.line:m.end)}
+      if(!parent&&endpoint.group)return frame.exit?.failed?{...frame.exit,status:''}:{line:frame.exit?.line||(callback?endpoint.line:m.end)}
       return resultOf(m,plan,frame.exit||{})
     }
     function transfer(frame,l,where){
@@ -143,13 +147,12 @@ export function scenarios(project,network){
       }
       if(dest){
         if(target.method>=0){
-          execute(dest.id,target.method,frame,op,where)
-          return
+          return execute(dest.id,target.method,frame,op,where)
         }
         const variants=dest.methods.map((m,i)=>({m,i})).filter(({m})=>m.name===method&&!m.boiler)
         if(variants.length){
           const picked=variants.length===1?0:choose(frame,where,method+'()',variants.map(({m})=>m.params||'()')).selected
-          execute(dest.id,variants[picked].i,frame,op,where)
+          return execute(dest.id,variants[picked].i,frame,op,where)
         }else if(!dataType(dest)&&dest.role==='repository'){
           add(frame,'external',op.line,{title:dest.name+'.'+method+'()',role:dest.role})
         }
@@ -166,7 +169,10 @@ export function scenarios(project,network){
       frame.forks.push(row)
       const exit=block(frame,op.arms[pick].body,where+'-'+pick+'.')
       row.end=steps.length
-      row.exit=op.kind==='switch'&&exit?.break?null:exit
+      // Nie znamy hierarchii wyjątków ani rzeczywistej obsługi w catch.
+      row.exit=op.kind==='catch'&&!pick&&exit?.failed?{...exit,status:'',caught:true}:
+        op.kind==='switch'&&exit?.break?null:exit
+      if(row.exit?.failed&&choice.selected!==choice.preferred)row.exit.chosen=true
       if(!row.business&&op.kind!=='logic'){
         for(let i=row.start;i<row.end;i++)if(steps[i].business){row.business=true;break}
       }
@@ -178,12 +184,19 @@ export function scenarios(project,network){
         const where=prefix+i
         frame.at=op.line
         switch(op.kind){
-          case 'invoke':case 'external':invocation(frame,op,where);break
+          case 'invoke':case 'external':{
+            const result=invocation(frame,op,where)
+            if(propagates(result))return result
+            break
+          }
           case 'new':{
             const target=program.targets[op.site]
             if(!target)break
             const t=types[target.type],constructors=t.methods.flatMap((m,mi)=>!m.returns&&!m.boiler?[mi]:[])
-            if(constructors.length===1&&!dataType(t))execute(t.id,constructors[0],frame,op,where)
+            if(constructors.length===1&&!dataType(t)){
+              const result=execute(t.id,constructors[0],frame,op,where)
+              if(propagates(result))return result
+            }
             break
           }
           case 'if':case 'switch':case 'guard':case 'catch':case 'logic':{
@@ -199,7 +212,7 @@ export function scenarios(project,network){
           }
           case 'return':return {line:op.line,status:op.text.startsWith('@')?frame.statuses.get(op.text.slice(1)):op.text,
             value:ops[i-1]?.kind==='value'?ops[i-1].text:''}
-          case 'fail':return {failed:true,line:op.line,value:op.text}
+          case 'fail':return {failed:true,line:op.line,value:op.text,id:frame.id,mi:frame.mi,status:op.site>=100?String(op.site):''}
           case 'break':return {break:true,line:op.line}
           case 'skip':return {skip:true,line:op.line}
           case 'try':{
@@ -223,6 +236,11 @@ export function scenarios(project,network){
           case 'async':add(frame,'async',op.line,{title:op.text+'()'});break
         }
       }
+    }
+    // Domyślna symulacja jednej iteracji lub jednej implementacji może kończyć się
+    // wyjątkiem. Poza daną metodą przenosimy jawny status albo wybrany wariant błędu.
+    function propagates(result){
+      return result?.failed&&(result.status||result.chosen)
     }
     const root=types[endpoint.type],m=root.methods[endpoint.method],plan=planOf(endpoint.type,endpoint.method)
     const result=execute(root.id,endpoint.method,null,null,'root',true)

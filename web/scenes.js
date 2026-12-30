@@ -55,10 +55,11 @@ export function route(project,engine,entry,picks,roles){
     else if(row.kind==='reply')append(row,null,'Powrót HTTP · '+row.target)
     else if(row.kind==='external'||row.kind==='cycle')append(row,null,row.title)
   }
-  const end=run.truncated?'Limit analizy':result.failed?'Przerwano przebieg':entry.group?'Koniec zadania':
-    result.status?'HTTP '+result.status+(result.type?' · '+result.type:''):'Odpowiedź HTTP'
-  append({kind:'finish',id:root.id,mi:entry.method,line:result.line||m.end},null,end)
-  return {steps,entry,run}
+  const end=run.truncated?'Limit analizy':result.caught?'Sprawdź obsługę wyjątku':
+    result.status?'HTTP '+result.status+(result.type?' · '+result.type:''):
+    result.failed?'Przerwano przebieg':entry.group?'Koniec zadania':'Odpowiedź HTTP'
+  append({kind:'finish',id:result.id??root.id,mi:result.mi??entry.method,line:result.line||m.end,summary:result.failed?result.value:''},null,end)
+  return {steps,entry,run,picks}
 }
 
 export function sceneViewer(project,entries,engine){
@@ -151,6 +152,7 @@ export function stepInfo(s){
     <strong>${esc(s.t.name+'.'+s.name)}</strong>
     ${s.title!==s.name?`<code>${esc(s.title)}</code>`:''}
     ${s.summary?`<p>${esc(s.summary)}</p>`:''}
+    ${s.exception&&!s.exception.status&&!s.exception.chosen?`<p>Możliwy wyjątek. Dalszy przebieg zakłada poprawny powrót z metody.</p>`:''}
     <div class="sc-links">${code(s.t,s.line,'Kod') }${s.from&&s.callLine?code(s.from,s.callLine,'Wywołanie'):''}</div>
     <div class="sc-links">${badges(s)}</div></div>`
 }

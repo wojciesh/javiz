@@ -48,9 +48,11 @@ final class FlowPlan {
             case "partialcontent" -> "206";
             case "badrequest" -> "400";
             case "unauthorized" -> "401";
+            case "paymentrequired" -> "402";
             case "forbidden" -> "403";
             case "notfound" -> "404";
             case "conflict" -> "409";
+            case "gone" -> "410";
             case "unprocessableentity","unprocessablecontent" -> "422";
             case "internalservererror" -> "500";
             case "serviceunavailable" -> "503";
@@ -274,7 +276,14 @@ final class FlowPlan {
             ExpressionTree e=t.getExpression();
             if(e instanceof NewClassTree n)scan(n.getArguments(),ops);
             else scan(e,ops);
-            ops.add(step("fail",t,shortText(e.toString(),170)));
+            // Tylko jawny kod w pierwszym argumencie. Treść komunikatu nie określa statusu.
+            String http="";
+            if(e instanceof NewClassTree n && Spring.simple(n.getIdentifier().toString()).equals("ResponseStatusException")
+                    && !n.getArguments().isEmpty()){
+                String argument=n.getArguments().getFirst().toString();
+                if(argument.matches("(?:[\\w.]+\\.)?HttpStatus\\.\\w+|[1-5]\\d\\d"))http=code(argument);
+            }
+            ops.add(new Op("fail",line(t),shortText(e.toString(),170),http.isEmpty()?-1:Integer.parseInt(http),List.of()));
             return null;
         }
         @Override public Void visitContinue(ContinueTree t,List<Op> ops){ops.add(step("skip",t,""));return null;}

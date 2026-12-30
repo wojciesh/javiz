@@ -1,5 +1,9 @@
 # Javiz
 
+1+4 · HTTP 402/404/410 OK. Propagacja tylko jawny status lub wybrany błąd. Inne wyjątki domyślne mogą wynikać z jednej iteracji. Edge scenes, flows 52+34 OK.
+
+1+4 · FlowPlan odczytuje jawny status wyjątku. scenarios.run propaguje przerwanie synchroniczne i źródło. Dalej regresja, wybór rozgałęzienia, scena 3D.
+
 2 · Miasto gotowe. Edge test/scenes.mjs OK, A/B Kino, test/fixtures/services. Dalej 1+4 i wyjątki.
 
 3 · Zespół gotowy. Java -Test, Edge test/scenes.mjs OK. Skrót lokalny Javiz - wizualizacje.lnk → Javiz.cmd kino-orbita. Dalej 2 Miasto.

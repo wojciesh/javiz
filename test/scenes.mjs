@@ -41,6 +41,13 @@ await preview('kino-orbita',async(p,errors)=>{
   await p.keyboard.press('Escape')
   await act('sysDiagram')
   await p.locator('.j-start').waitFor()
+  await act('sysTechnical')
+  const refusal=p.locator('.j-fork').filter({hasText:'!terminal.pobierzOplate'}).first()
+  await refusal.locator('.j-alt').first().click()
+  assert.match(await refusal.locator('.j-detour').innerText(),/przywrocStan[\s\S]*HTTP 402/)
+  await refusal.locator('.j-alt-end').click()
+  assert.match(await p.locator('.reader[open] .here').innerText(),/PAYMENT_REQUIRED/)
+  await p.keyboard.press('Escape')
   await open('zwolnijWygasleBlokady')
   assert.match(await p.locator('.crew-area').innerText(),/ZwolnijMiejsca/)
   for(const width of [1280,640,390]){

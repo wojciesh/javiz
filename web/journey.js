@@ -12,7 +12,7 @@ const source=(t,line)=>'source:'+t.file+':'+line
 const signature=(t,m)=>t.name+'.'+m.name+'()'
 const count=n=>n+' '+(n===1?'krok':n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?'kroki':'kroków')
 const titles={'200':'OK','201':'Created','202':'Accepted','204':'No Content','206':'Partial Content'}
-const status=r=>r?.failed?'Brak poprawnego zwrotu':r?.status?'HTTP '+r.status+(titles[r.status]?' '+titles[r.status]:''):'Status zależny od kodu'
+const status=r=>r?.status?'HTTP '+r.status+(titles[r.status]?' '+titles[r.status]:''):r?.failed?'Brak poprawnego zwrotu':'Status zależny od kodu'
 const bodyType=r=>!r.type||r.type==='void'||r.type==='Void'?'Bez treści':r.type
 const classify=(t,m)=>{
   const s=m?.name||''
@@ -66,7 +66,7 @@ export function journeyView(project,network,dialog){
           break
         }
         label='Odpowiedź HTTP';glyph='circle-check';tint='#7fdeaa'
-        result.headline=model.truncated?'Przekroczono limit analizy':model.result.failed?'Brak poprawnego zwrotu':status(model.result)
+        result.headline=model.truncated?'Przekroczono limit analizy':status(model.result)
         result.sub=model.truncated||model.result.failed?'Sprawdź warunki scenariusza':bodyType(model.result)
         if(model.result.implicit)result.note='Domyślny status Spring MVC'
         break
@@ -187,12 +187,12 @@ export function journeyView(project,network,dialog){
   function alternative(row,picks,arm){
     const alt=engine.preview(endpoint,picks,row,arm)
     const end=alt.exit
-    const t=types[row.id]
+    const t=types[end?.id??row.id]
     let text='Powrót do wspólnego przebiegu',glyph='git-merge',detail=''
     if(alt.truncated){
       text='Przekroczono limit analizy';glyph='triangle-alert'
     }else if(end){
-      if(end.failed){text='Rzucenie wyjątku';glyph='triangle-alert'}
+      if(end.failed){text='Rzucenie wyjątku'+(end.status?' · HTTP '+end.status:'');glyph='triangle-alert'}
       else if(end.skip){text='Następna iteracja';glyph='refresh-cw'}
       else if(end.break){text='Wyjście z pętli';glyph='arrow-right'}
       else {text=end.status?status(end):'Powrót z '+t.methods[row.mi].name+'()';glyph='arrow-down-right'}
@@ -379,7 +379,7 @@ export function journeyView(project,network,dialog){
     const selected=model.choices.filter(c=>c.selected!==c.preferred).length
     shown=[start,...steps.map((s,i,rows)=>
         s.kind==='call'&&s.summary&&s.summary===rows[i-1]?.summary&&s.id!==rows[i-1].id?{...s,summary:''}:s),
-      {kind:'finish',id:root.id,mi:endpoint.method,line:result.line||model.m.end,service:engine.service(root.id),business:true}].map(describe)
+      {kind:'finish',id:result.id??root.id,mi:result.mi??endpoint.method,line:result.line||model.m.end,service:engine.service(result.id??root.id),business:true}].map(describe)
     drawHeader()
     $('#canvas').hidden=true
     const content=$('#content')

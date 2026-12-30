@@ -71,6 +71,14 @@
   <section>
     <h2>Wydania</h2>
     <article>
+      <h3>2026-12-30 — <span class="added">Przepływ · odpowiedź po wyjątku w serwisie</span></h3>
+      <ul>
+        <li>Analiza uwzględnia jawny kod w pierwszym argumencie <code>ResponseStatusException</code>. Dla odmowy płatności w Kinie Orbita wskazuje przywrócenie stanu i wiersz zgłaszający HTTP 402.</li>
+        <li>Symulacja zakłada jedną iterację pętli. Nieznany wyjątek w domyślnym wariancie metody pomocniczej pozostaje do sprawdzenia. Wybór gałęzi błędu może zatrzymać przebieg.</li>
+        <li>Testy objęły przejście do wiersza wyjątku i regresję 86 endpointów w dwóch projektach.</li>
+      </ul>
+    </article>
+    <article>
       <h3>2026-12-30 — <span class="added">Wizualizacje przepływu · Miasto nocą</span></h3>
       <ul>
         <li>Mapa grupuje klasy według modułów. Wybór budynku pokazuje metody, numery kroków i odnośniki do kodu. Podczas odtwarzania mapa podąża za wywołaniem.</li>
