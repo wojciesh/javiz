@@ -60,7 +60,7 @@ public class PatternTest {
         kinds.addAll(List.of("Porty i adaptery","Architektura warstwowa","Warstwa aplikacyjna","Repository"));
         for(Type t:cinema.types())for(Finding f:t.patterns())kinds.remove(f.kind());
         assert kinds.isEmpty() : "Kino Orbita, brakuje " + kinds;
-        for(Type t:cinema.types())if(t.name().equals("Basket"))
+        for(Type t:cinema.types())if(t.name().equals("Koszyk"))
             assert t.patterns().stream().noneMatch(f->f.kind().equals("Observer"));
         Index audit=new Analyzer().analyze(Path.of("test/fixtures/audit"),false).index();
         Map<String,String> cases=Map.of("Orders","Warstwa aplikacyjna","ReadOrders","Architektura warstwowa,Proxy",

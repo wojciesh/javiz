@@ -61,11 +61,19 @@
 
   <header>
     <h1>Javiz</h1>
-    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.7.0 · 30 grudnia 2026</p>
+    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.7.1 · 30 grudnia 2026</p>
   </header>
 
   <section>
     <h2>Wydania</h2>
+    <article>
+      <h3>2026-12-30 — <span class="changed">Javiz 1.7.1 · polskie nazwy w Kinie Orbita</span></h3>
+      <ul>
+        <li>Wszystkie 57 typów demo ma polskie nazwy. Zmieniono też nazwy plików, własnych metod, pól, zmiennych i parametrów. Identyfikatory zapisano bez znaków diakrytycznych. Metody wymagane przez Javę zachowują oryginalną pisownię.</li>
+        <li>Rezerwację tworzy <code>POST /rezerwacje</code> z parametrami <code>liczbaMiejsc</code>, <code>student</code> i <code>popcorn</code>. Płatność obsługuje <code>POST /rezerwacje/{id}/platnosc</code> z parametrem <code>zatwierdzono</code>. Zmieniły się także nazwy pól odpowiedzi JSON.</li>
+        <li>Reguły wykrywania wzorców uwzględniają polskie nazwy operacji. Po zmianach demo nadal prezentuje 26 rodzajów wzorców na 29 diagramach.</li>
+      </ul>
+    </article>
     <article>
       <h3>2026-12-30 — <span class="changed">Javiz 1.7.0 · przepływy automatyczne i Kino Orbita</span></h3>
       <ul>
@@ -276,7 +284,7 @@
   <section>
     <h2>Pierwsze uruchomienie</h2>
     <ol>
-      <li>Po zbudowaniu paczki uruchom <code>build\1.7.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
+      <li>Po zbudowaniu paczki uruchom <code>build\1.7.1\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
       <li>Kliknij nazwę projektu i wybierz <strong>Kino Orbita · demo 26 wzorców</strong>. Użyj przycisku <strong>Otwórz demo</strong> albo <strong>Wybierz folder demo…</strong>. Drugie polecenie otwiera okno systemowe w katalogu <code>kino-orbita</code>. Zatwierdź cały katalog wraz z plikiem <code>pom.xml</code>.</li>
       <li>Kliknij <strong>Otwórz projekt</strong> i wybierz katalog nadrzędny modułów. Analizator pomija m.in. <code>target</code>, <code>build</code>, <code>out</code> i katalogi narzędzi. Oczekuje plików Java w UTF-8. Testy można włączyć w filtrach. Przycisk historii obok <strong>Otwórz projekt</strong> wyświetla ostatnio otwarte katalogi.</li>
       <li>Jeżeli projekt zawiera endpointy, Javiz otworzy <strong>Przepływ</strong>. Pierwszeństwo ma endpoint z wykrytym przejściem do innego serwisu. Wyszukaj inną trasę w panelu po lewej.</li>
@@ -288,7 +296,7 @@
   <section>
     <h2>Jak czytać diagram przepływu</h2>
     <ol>
-      <li>Kliknij kartę <strong>Przepływ</strong>, aby otworzyć przegląd. Wybierz kategorię lub wpisz w polu wyszukiwania nazwę metody, wyzwalacza lub fragment ścieżki. W projekcie <code>kino-orbita</code> porównaj <code>POST /reservations</code>, płatność oraz harmonogram <code>TicketOffice.releaseExpired()</code>.</li>
+      <li>Kliknij kartę <strong>Przepływ</strong>, aby otworzyć przegląd. Wybierz kategorię lub wpisz w polu wyszukiwania nazwę metody, wyzwalacza lub fragment ścieżki. W projekcie <code>kino-orbita</code> porównaj <code>POST /rezerwacje</code>, płatność oraz harmonogram <code>KasaBiletowa.zwolnijWygasleBlokady()</code>.</li>
       <li>W przypadku zadania diagram pokazuje pojedyncze wykonanie. Dla harmonogramu <strong>Szczegóły</strong> pokazują parametry zapisane w źródle. Przy <code>@Async</code> i <code>Thread.run()</code> kod wymaga wywołania. Nie każde zadanie działa cyklicznie.</li>
       <li>W przykładzie <code>order-service</code> wybierz <code>POST /api/orders</code>. W logice biznesowej zobaczysz zapis oraz decyzję o płatności. Przełącz na <strong>Szczegóły</strong>. Pierwszy warunek sprawdza poprawność kwoty. Zielona odpowiedź <strong>Nie</strong> prowadzi do zapisu zamówienia.</li>
       <li>Kliknij przerywaną gałąź <strong>Tak</strong>, aby zobaczyć wyjątek przy nieprawidłowej kwocie. Ponowne kliknięcie zwija tę gałąź. Możesz otworzyć kilka gałęzi jednocześnie, także wewnątrz innych. Przycisk <strong>Zwiń gałęzie</strong> nad diagramem zamknie je wszystkie.</li>
@@ -314,7 +322,7 @@
       <li>Przybliż rolę implementacji. Na poziomie <strong>Klasy</strong> zobaczysz jej konkretne typy. Wybierz klasę pod diagramem. W widoku <strong>Metody</strong> kliknij operację, np. <code>resolve()</code>.</li>
       <li>Na poziomie <strong>Kod</strong> zmieniaj implementacje strzałkami pod klockiem. Javiz wyszukuje tę samą nazwę operacji. Jeżeli nazwy się powtarzają, sprawdź sygnaturę. Kliknij numer wiersza, aby otworzyć cały plik.</li>
     </ol>
-    <p>Trzy słupki oznaczają wysoką pewność, dwa średnią, a jeden niską. Filtr po lewej pozwala wybrać poziom. Na diagramie obok oceny znajduje się uzasadnienie. Przykładowo w kinie zależność między <code>TicketOffice</code>, <code>Payments</code> i <code>CounterAdapter</code> sugeruje port, ale sam podział na pakiety nie potwierdza granicy domeny.</p>
+    <p>Trzy słupki oznaczają wysoką pewność, dwa średnią, a jeden niską. Filtr po lewej pozwala wybrać poziom. Na diagramie obok oceny znajduje się uzasadnienie. Przykładowo w kinie zależność między <code>KasaBiletowa</code>, <code>Platnosci</code> i <code>AdapterTerminala</code> sugeruje port, ale sam podział na pakiety nie potwierdza granicy domeny.</p>
     <div class="note">Wynik 3/3 mówi, że dla każdej roli udało się wskazać kandydata. Analiza statyczna nie rozstrzyga, czy autor celowo użył danego wzorca ani która implementacja zostanie wybrana w czasie działania.</div>
   </section>
   <section>

@@ -108,7 +108,7 @@ final class Spring {
             for (Type consumer : ports.getOrDefault(type.id(),Set.of())) {
                 Optional<Type> adapter = variants.stream().sorted().map(types::get)
                     .filter(t -> !t.pkg().equals(consumer.pkg()) &&
-                        (t.name().endsWith("Adapter") || t.pkg().matches(".*\\b(adapter[s]?|infrastructure|infra)\\b.*")))
+                        ((t.name().endsWith("Adapter")||t.name().startsWith("Adapter")) || t.pkg().matches(".*\\b(adapter[s]?|infrastructure|infra)\\b.*")))
                     .findFirst();
                 if (adapter.isPresent())
                     found.add(new Finding("Porty i adaptery", consumer.name() + " zależy od interfejsu " + name +

@@ -108,3 +108,9 @@ v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza h
 1.7 · build -Test -Package OK. EXE desktop i diagramy 120, Kino Orbita 87 przejść do kodu, wybór systemowy IDOK, system, flows OK. Domknąć starts, ZIP, CHANGES i push.
 
 1.7.0 finał · EXE Edge npm, patterns 66 i 54, system, browser, flows 86, starts 91 + 13 fixture OK. build\1.7.0 ZIP 196 wpisów, oba skróty zaktualizowane, podglądy obok. CHANGES 6 sekcji, 2 linki OK. Obie próbki czyste. Statyczne heurystyki, bez gwarancji kompletności.
+
+1.7.1 · spolszczenie kino-orbita. Zachować 26 wzorców i testy HTTP.
+
+1.7.1 · 57 typów PL, reguły wzorców PL, Maven + HTTP 200/402/409/400 OK. Indeks 26/26, 29 diagramów, role kompletne.
+
+1.7.1 finał · test Java, npm, flows kino, 87 przejść do kodu OK. ZIP 196 wpisów, skróty zaktualizowane. CHANGES 6 sekcji, 2 linki OK.

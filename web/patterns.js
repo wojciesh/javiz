@@ -350,7 +350,7 @@ export function patternIndex(project,tests=false){
       case 'Strategy':case 'Porty i adaptery':{
         const ports=f.kind!=='Strategy'
         const clients=callers.filter(l=>!ports||types[l.from].role==='service')
-        const variants=inc.filter(l=>l.kind==='implements'&&(!ports||/Adapter$/.test(types[l.from].name)||
+        const variants=inc.filter(l=>l.kind==='implements'&&(!ports||/^Adapter|Adapter$/.test(types[l.from].name)||
           /(?:^|\.)(adapters?|infra|infrastructure)(?:\.|$)/.test(types[l.from].pkg)))
         const implementations=variants.flatMap(l=>{
           const impl=types[l.from]
@@ -375,7 +375,7 @@ export function patternIndex(project,tests=false){
       case 'Repository':{
         const signatures=out.filter(l=>l.kind==='signature'&&l.method>=0)
         const entities=signatures.filter(l=>types[l.to].role==='entity')
-        const refs=entities.length?entities:signatures.filter(l=>/^(find|save|persist|load)/.test(t.methods[l.method].name)
+        const refs=entities.length?entities:signatures.filter(l=>/^(find|save|persist|load|znajdz|zapisz)/.test(t.methods[l.method].name)
           &&t.methods[l.method].returns.split(/\W+/).includes(types[l.to].name))
         const clients=[...callers]
         for(const parent of out.filter(l=>l.kind==='implements'&&types[l.to].name.endsWith('Repository')))

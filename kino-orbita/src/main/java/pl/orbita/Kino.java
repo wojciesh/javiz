@@ -6,8 +6,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableScheduling
 @SpringBootApplication
-public class Cinema {
-    public static void main(String[] args) {
-        SpringApplication.run(Cinema.class, args);
+public class Kino {
+    public static void main(String[] argumenty) {
+        SpringApplication.run(Kino.class, argumenty);
     }
 }

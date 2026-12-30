@@ -74,9 +74,9 @@ final class DesignPatterns {
                     List.of(op.at("Kod wykonywany przy braku wpisu w pamięci podręcznej")));
             }
         }
-        if(t.name().endsWith("Facade")&&t.fields().stream().filter(f->!delegates(t,f).isEmpty()).count()>=2)
+        if((t.name().endsWith("Facade")||t.name().startsWith("Fasada"))&&t.fields().stream().filter(f->!delegates(t,f).isEmpty()).count()>=2)
             t.patterns().add(new Finding("Facade","Fasada deleguje operacje do co najmniej dwóch zależności.",t.line()));
-        if(t.name().endsWith("Adapter")&&bases(t).isEmpty()&&!info(t).parents.isEmpty()){
+        if((t.name().endsWith("Adapter")||t.name().startsWith("Adapter"))&&bases(t).isEmpty()&&!info(t).parents.isEmpty()){
             List<Operation> mapped=ops(t).stream().filter(op->op.method.annotations().contains("Override")&&
                 !op.params.isEmpty()&&!op.calls.isEmpty()&&!op.created.isEmpty()).toList();
             if(!mapped.isEmpty()){
@@ -152,7 +152,7 @@ final class DesignPatterns {
         List<Operation> factories=new ArrayList<>();
         for (Operation op:f.methods) {
             if (op.method.returns().isEmpty()) continue;
-            if (!op.isStatic && (op.name().matches("clone|copy|duplicate|deepCopy|shallowCopy")||op.copyConstructor)
+            if (!op.isStatic && (op.name().matches("clone|copy|duplicate|deepCopy|shallowCopy|skopiuj")||op.copyConstructor)
                     && (op.invokes("super","clone")||op.created.contains(t.name()))
                     && (op.result().equals(t.name())||f.parents.contains(op.result())||op.result().equals("Object"))) {
                 String how=op.invokes("super","clone")?"Klonowanie przez super.clone()":"Utworzenie nowego obiektu tego samego typu";
@@ -160,7 +160,7 @@ final class DesignPatterns {
                     List.of(type(t,"Typ kopiowanego obiektu")),List.of(op.named("Operacja kopiowania")),
                     List.of(new Evidence(t.id(),op.index,op.method.line(),how,op.result())));
             }
-            if (op.name().matches("build|getResult|getProduct") && !op.isStatic && !op.abstractMethod &&
+            if (op.name().matches("build|zbuduj|getResult|getProduct") && !op.isStatic && !op.abstractMethod &&
                     t.patterns().stream().noneMatch(p->p.kind().equals("Builder"))) {
                 Type product=resultType(op);
                 boolean builderName=t.name().endsWith("Builder")||f.parents.stream().anyMatch(p->p.endsWith("Builder"));
@@ -218,7 +218,7 @@ final class DesignPatterns {
     }
 
     private void singleton(Type t,PatternFacts f) {
-        if (f.constants.size()==1 && f.constants.getFirst().name().matches("(?i)instance|singleton")) {
+        if (f.constants.size()==1 && f.constants.getFirst().name().matches("(?i)instance|singleton|instancja")) {
             Field one=f.constants.getFirst();
             add(t,"Singleton","Typ wyliczeniowy udostępnia pojedynczą instancję przez "+one.name()+".",t.line(),List.of(type(t,"Konstrukcja ograniczona przez enum")),
                 List.of(field(t,one,"Jedyna stała enum")),List.of(field(t,one,"Dostęp do stałej przez typ")));
@@ -271,7 +271,7 @@ final class DesignPatterns {
         return raw(f.type()).matches("(?:\\w*List|Set|\\w*Set|Collection|Iterable|Queue|Deque)")||f.type().endsWith("[]");
     }
     private static boolean chainField(Type t,Field f) {
-        return f.name().matches("(?i).*(next|successor|chain|following).*") ||
+        return f.name().matches("(?i).*(next|nastepna|successor|chain|following).*") ||
             t.methods().stream().anyMatch(m->m.name().matches("(?i)(setNext|next|linkWith|setSuccessor)"));
     }
     private final Set<Integer> specialized=new HashSet<>();
@@ -298,7 +298,7 @@ final class DesignPatterns {
             Type dependency=target(t,f);
             if (dependency==null||uses.isEmpty()) continue;
             Type contract=parents.stream().filter(p->p==dependency||bases(dependency).contains(p)).findFirst().orElse(null);
-            if (t.name().endsWith("Adapter") && contract==null && !parents.isEmpty() &&
+            if ((t.name().endsWith("Adapter")||t.name().startsWith("Adapter")) && contract==null && !parents.isEmpty() &&
                     t.patterns().stream().noneMatch(p->p.kind().equals("Adapter"))) {
                 List<Operation> translated=uses.stream().filter(m->parents.stream().anyMatch(p->ops(p).stream().anyMatch(m::overrides))).toList();
                 if (!translated.isEmpty()) add(t,"Adapter","Podklasa przekłada odziedziczoną operację na wywołanie przez pole "+f.name()+".",
@@ -379,7 +379,7 @@ final class DesignPatterns {
 
     private void command(Type t) {
         for (Type contract:bases(t)) for (Operation action:ops(t)) {
-            if (!action.name().matches("execute|run|perform|invoke|apply|undo")||action.abstractMethod||
+            if (!action.name().matches("execute|wykonaj|run|perform|invoke|apply|undo")||action.abstractMethod||
                 ops(contract).stream().noneMatch(action::overrides)) continue;
             boolean named=contract.name().endsWith("Command")||t.name().endsWith("Command");
             // Samo execute(callback) to również popularna sygnatura usług i strategii.
@@ -444,7 +444,7 @@ final class DesignPatterns {
             }
         }
         if(peers.size()<2||participants.isEmpty())return;
-        if (!t.name().matches(".*(Mediator|Coordinator|Hub).*")&&ports.stream().noneMatch(p->p.name().endsWith("Mediator"))
+        if (!t.name().matches(".*(Mediator|Coordinator|Koordynator|Hub).*")&&ports.stream().noneMatch(p->p.name().endsWith("Mediator"))
                 &&participants.stream().map(Evidence::type).distinct().count()<2) return;
         add(t,"Mediator","Uczestnicy zgłaszają zdarzenia do obiektu, który koordynuje komunikację z innymi uczestnikami.",
             t.line(),participants,coordination,recipients);
@@ -452,7 +452,7 @@ final class DesignPatterns {
 
     private void memento(Type t) {
         for (Operation save:ops(t)) {
-            if (!save.name().matches("(?i)(save|snapshot|checkpoint|backup|createMemento|createSnapshot|getState|saveState|saveToMemento).*")) continue;
+            if (!save.name().matches("(?i)(save|zapiszStan|snapshot|checkpoint|backup|createMemento|createSnapshot|getState|saveState|saveToMemento).*")) continue;
             Type snapshot=resultType(save);
             if (snapshot==null||!save.created.contains(snapshot.name())) continue;
             // Migawka może sama przechowywać referencję do obiektu, który odtwarza.
@@ -465,7 +465,7 @@ final class DesignPatterns {
                 }
             }
             for (Operation restore:ops(t)) {
-                if (!restore.name().matches("(?i)(restore|recover|rollback|undo|setState|loadState|revert).*")||
+                if (!restore.name().matches("(?i)(restore|przywrocStan|recover|rollback|undo|setState|loadState|revert).*")||
                     !restore.params.contains(snapshot.name()))continue;
                 add(t,"Memento","Metody "+save.name()+"() i "+restore.name()+"() zapisują i przywracają stan przez "+snapshot.name()+".",
                     save.method.line(),List.of(save.named("Zapis stanu")),List.of(type(snapshot,"Typ migawki")),
@@ -493,7 +493,7 @@ final class DesignPatterns {
             if(!registration)continue;
             for (Type listener:fieldTypes(t,f)) {
                 for (Operation callback:ops(listener)) {
-                    if (!callback.name().matches("on[A-Z].*|update|accept|changed|receive|handle|notify")) continue;
+                    if (!callback.name().matches("(on|po)[A-Z].*|update|accept|changed|receive|handle|notify")) continue;
                     List<Operation> sends=ops(t).stream().filter(op->op.calls.stream().anyMatch(c->c.name().equals(callback.name())
                         && !c.receiver().equals("this")) && (op.invokes(f.name(),"forEach") || op.iterated.contains(f.name()))).toList();
                     if (sends.isEmpty()) continue;
@@ -521,7 +521,7 @@ final class DesignPatterns {
             List<Operation> requests=delegates(t,f);
             if(requests.isEmpty())continue;
             List<Operation> changes=ops(t).stream().filter(m->!m.method.returns().isEmpty()&&m.assigned.contains(f.name())).toList();
-            boolean switches=changes.stream().anyMatch(m->m.name().matches("(?i).*(state|transition|phase|stage|changeTo|switchTo).*")
+            boolean switches=changes.stream().anyMatch(m->m.name().matches("(?i).*(state|zmienStan|transition|phase|stage|changeTo|switchTo).*")
                 ||choices.stream().anyMatch(c->m.created.contains(c.name())));
             boolean fromState=choices.stream().flatMap(c->ops(c).stream()).anyMatch(m->m.calls.stream().anyMatch(c->
                 changes.stream().anyMatch(change->change.name().equals(c.name()))));
@@ -555,9 +555,9 @@ final class DesignPatterns {
 
     private void visitor(Type t) {
         for(Operation accept:ops(t)) {
-            if (!accept.name().equals("accept")||accept.params.isEmpty())continue;
+            if (!Set.of("accept","przyjmij").contains(accept.name())||accept.params.isEmpty())continue;
             for (Link l:out(t)) {
-                if(l.method()!=accept.index||!l.kind().equals("call")||!l.label().startsWith("visit"))continue;
+                if(l.method()!=accept.index||!l.kind().equals("call")||!(l.label().startsWith("visit")||l.label().startsWith("odwiedz")))continue;
                 Type visitor=types.get(l.to());
                 if(!accept.params.contains(visitor.name())||accept.calls.stream().noneMatch(c->c.name().equals(l.label())&&c.passesThis()))continue;
                 List<Operation> visits=ops(visitor).stream().filter(m->m.name().equals(l.label())&&m.params.contains(t.name())).toList();
