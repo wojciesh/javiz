@@ -6,6 +6,49 @@
   --mono:Consolas,'Cascadia Code',monospace;
   font:13px Inter,'Segoe UI',sans-serif;color:var(--text);background:var(--bg);color-scheme:dark
 }
+
+/* Katalog punktów wejścia */
+.map-link+.map-link{margin-top:3px}
+.task-branch{margin-bottom:3px}
+.task-branch summary,.http-title,.job-entry{font-size:13px;text-align:left}
+.task-branch summary{cursor:pointer;list-style:none;padding:10px 9px;display:flex;align-items:center;gap:8px;font-weight:550;border-radius:6px}
+.task-branch summary::before{content:'';border:solid var(--muted);border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(-45deg);margin:0 6px 0 2px}
+.task-branch[open] summary::before{transform:rotate(45deg)}
+.task-branch summary:hover{background:#ffffff08}
+.task-branch summary small{margin-left:auto;color:var(--muted)}
+.task-branch svg,.task-branch button small,.flow-home h2,.flow-filters svg,.flow-entry>svg:first-child,.flow-entry small b,.flow-more{color:var(--c)}
+.task-branch button{width:100%;display:grid;justify-content:stretch;white-space:normal;overflow-wrap:anywhere;gap:5px;padding:8px 10px 8px 22px;font:12px/1.45 var(--mono)}
+.http-title{margin:12px 9px 5px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted)}
+.flow-home{height:100%;overflow:auto;container-type:inline-size}
+.flow-home>div{max-width:1280px;margin:auto;padding:30px clamp(16px,3.5cqw,48px) 48px}
+.flow-home h1{font-size:25px;letter-spacing:-.7px;margin:0}
+.flow-home p{color:var(--muted);margin:8px 0 24px;font-size:14px}
+.flow-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.flow-filters button,.flow-block{border:1px solid #303946;background:#171c24;border-radius:11px}
+.flow-filters button{display:grid;grid-template-columns:1fr auto;justify-items:start;gap:9px;padding:15px;text-align:left;font-size:12px}
+.flow-filters strong{font-size:21px;font-weight:600;line-height:1}
+.flow-filters span{grid-column:span 2;font-weight:550}
+.flow-filters button:is([aria-pressed=true],:hover){border-color:var(--c);background:color-mix(in srgb,var(--c) 11%,#141a22)}
+.flow-block{margin-top:24px;overflow:hidden}
+.flow-block h2{display:flex;align-items:center;gap:10px;font-size:15px;padding:15px 20px;margin:0;background:color-mix(in srgb,var(--c) 4%,#171c24)}
+.flow-block h2 small{color:#b4c1d3;font-size:12px}
+.flow-entry,.flow-more{border-radius:0;border-top:1px solid var(--border);width:100%;padding:13px 20px}
+.flow-entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;text-align:left;gap:14px;white-space:normal;overflow-wrap:anywhere}
+.flow-entry strong{font:550 14px/1.45 var(--mono)}
+.flow-entry small,.flow-location,.flow-entry>svg:last-child{font-size:12px;color:var(--muted)}
+.flow-entry small{display:block;line-height:1.55;margin-top:3px}
+.flow-entry small b{font-weight:550;margin-right:6px}
+.flow-entry small svg{color:var(--teal);vertical-align:middle}
+.flow-entry .verb{width:44px;text-align:center}
+.flow-location{max-width:20cqw}
+.flow-more{font-size:12px;gap:5px}
+@container(max-width:850px){.flow-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:550px){
+ .flow-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .flow-filters button{white-space:normal;padding:11px}
+ .flow-entry{padding:10px;gap:8px;grid-template-columns:auto minmax(0,1fr) auto}
+ .flow-location{display:none}
+}
 .j-flags{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;max-width:145px;margin:6px 5px}
 .j-flags:has(:nth-child(5)){max-width:84px;align-content:center}
 .j-flag{border-radius:8px;color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent);width:25px;height:26px;padding:0}

@@ -58,7 +58,9 @@ export function scenarios(project,network){
       return entry
     }
     function execute(id,mi,parent,site,where,forced=false){
-      const t=types[id],m=t.methods[mi],plan=planOf(id,mi)
+      const t=types[id],m=t.methods[mi]
+      const callback=!parent&&where==='root'&&endpoint.body!=null
+      const plan=callback?{...empty,line:endpoint.line,body:endpoint.body}:planOf(id,mi)
       const key=methodKey(id,mi),depth=parent?parent.depth+1:0
       if(!m)return {}
       if(stack.has(key)){
@@ -70,7 +72,7 @@ export function scenarios(project,network){
         loop:parent?.loop||'',pending:[...(remotes.get(key)||[])],deferred:[],forks:[],
         visible:forced||depth===1||business(t,m,depth)}
       let caption=plan.summary,contract=''
-      if(!plan.body.length&&!frame.pending.length) {
+      if(!callback&&!plan.body.length&&!frame.pending.length) {
         const choices=network.implementations(id,mi).filter(l=>!stack.has(methodKey(l.to,l.target)))
         if(choices.length){
           const preferred=Math.max(0,choices.findIndex(l=>!/(Demo|Test|Mock|Fallback|Offline|NoOp|Stub|Fake)/i.test(types[l.to].name)))
@@ -96,7 +98,7 @@ export function scenarios(project,network){
       }
       stack.add(key)
       if(!m.boiler){
-        if(!plan.body.length)for(const l of frame.pending)transfer(frame,l,'proxy'+l.id)
+        if(!callback&&!plan.body.length)for(const l of frame.pending)transfer(frame,l,'proxy'+l.id)
         frame.exit=block(frame,plan.body,'main')
         // Metoda pomocnicza może tylko zbudować żądanie, które wyśle jej wywołujący.
         if(parent&&/Request\w*Spec/.test(m.returns))parent.deferred.push(...frame.deferred)
@@ -108,6 +110,7 @@ export function scenarios(project,network){
         row.methodEnd=steps.length
         row.methodExit=frame.exit
       }
+      if(!parent&&endpoint.group)return {failed:!!frame.exit?.failed,line:frame.exit?.line||(callback?endpoint.line:m.end)}
       return resultOf(m,plan,frame.exit||{})
     }
     function transfer(frame,l,where){

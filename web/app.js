@@ -74,7 +74,7 @@ async function load(path) {
     if(response.status===204)return
     const result=await response.json()
     const previous=path==='refresh'?types[focus]:null
-    const previousEndpoint=previous&&mode==='system'?project.network.endpoints[query]:null
+    const previousEndpoint=previous&&mode==='system'?system.entries[query]:null
     rev=result.rev
     project=result.data
     atlas=null
@@ -104,9 +104,11 @@ async function load(path) {
     prepareSystem()
     section=''; mode=types.length?'deps':'architecture'; mi=-1;group='';side=null;limit=3;query=''
     if(project.demo&&project.name==='pattern-catalog')mode='patterns'
-    if(project.network.endpoints.length&&(!previous||previousEndpoint)){
-      const endpoints=project.network.endpoints
-      const prior=previousEndpoint?endpoints.findIndex(e=>e.type===focus&&e.path===previousEndpoint.path&&e.verb===previousEndpoint.verb):-1
+    if(!project.network.endpoints.length&&system.entries.length&&!previous){
+      mode='system';group='journey'
+    }else if(system.entries.length&&(!previous||previousEndpoint)){
+      const endpoints=system.entries
+      const prior=previousEndpoint?endpoints.findIndex(e=>e.type===focus&&e.path===previousEndpoint.path&&e.verb===previousEndpoint.verb&&e.label===previousEndpoint.label&&e.line===previousEndpoint.line):-1
       query=prior>=0?prior:system.initial
       mode='system';group='journey';focus=endpoints[query].type;mi=endpoints[query].method
     }
@@ -217,7 +219,7 @@ function sidebar(){
     return atlas.sidebar(query)
   }
   atlas?.detach()
-  if(isSystem)return system.sidebar(query)
+  if(isSystem)return system.sidebar(query,group==='journey')
   const container=$('#sidebar'), scroll=$('#tree')?.scrollTop||0
   container.innerHTML=`<div class="pane-title"><strong>Eksplorator</strong><span class="spacer"></span>
     ${btn('collapse','chevrons-down-up','Zwiń drzewo')+btn('hideTree','panel-left','Ukryj eksplorator')}</div>
@@ -235,7 +237,7 @@ function tabs(){
   const systemMode=mode==='system'&&!section
   const active=systemMode&&group==='journey'?'journey':mode
   $('#tabs').innerHTML=($('#sidebar').hidden?btn('hideTree','panel-left-open','Pokaż eksplorator'):'')+
-    Object.entries(modes).filter(([key])=>(key!=='flow'||mode==='flow')&&(key!=='journey'||project.network.endpoints.length))
+    Object.entries(modes).filter(([key])=>(key!=='flow'||mode==='flow'))
       .map(([key,[name,glyph]])=>btn('mode:'+key,glyph,name,'tab '+(!section&&active===key?'active':''),'<span>'+name+'</span>')).join('')+
     '<span class="spacer"></span>'+(systemMode?btn('refresh','refresh-cw','Odśwież indeks','plain'):btn('filters','list-filter','Filtry','filter','<span>Filtry</span>'+icon('chevron-down',13)))+
     '<div class="divider"></div>'+btn('details','panel-right','Pokaż lub ukryj szczegóły','plain'+(side!==null?' selected':''))+btn('full',document.fullscreenElement?'minimize':'maximize','Pełny ekran','plain')
@@ -413,7 +415,7 @@ function details(){
       <div class="tags">${annotations.map(a=>'<span>@'+esc(a)+'</span>').join('')}</div>
       <div class="actions">${btn(sourceAct(t,m?.line??t.line),'code-xml','Zobacz źródło','outline','Kod · L'+(m?.line??t.line))}
       ${m?btn('trace:'+t.id+':'+side.i,'workflow','Bezpośrednie wywołania','outline','Wywołania'):btn(go(t),'focus','Wyśrodkuj klasę','outline','Wyśrodkuj')}
-      ${endpointId>=0?btn('sysEndpoint:'+endpointId,'route','Od żądania do odpowiedzi','outline','Przepływ'):''}</div></div>
+      ${endpointId>=0?btn('sysEndpoint:'+endpointId,'route','Pokaż przebieg wywołań','outline','Przepływ'):''}</div></div>
     ${block('Spring i Java',lines.map(({f,i})=>btn(sourceAct(t,f.line),featureInfo(f.kind)[1],'Otwórz w kodzie','item','<span>'+esc(f.detail)+'<small>'+esc(t.methods[i]?.name||t.name)+' · L'+f.line+'</small></span>')).join(''))}
     ${block('Możliwe wzorce',t.patterns.map(f=>btn('pOpen:'+patterns.findIndex(p=>p.f===f),'shapes','Otwórz diagram wzorca','item','<span>'+esc(f.kind)+'<small>'+esc(f.detail)+'</small></span>')).join(''))}
     ${!m?block('Metody',methods(t).map(m=>btn('method:'+t.id+':'+m.i,'',signature(m),'item',methodIcon(m)+'<span>'+esc(m.name)+'()<small>'+esc(m.returns)+'</small></span>')).join(''))+
@@ -452,7 +454,7 @@ function flow(){
   }
   $('#content').innerHTML=heading('route','Przepływ wywołań','Bezpośrednie wywołania w kolejności zapisu w źródle. Wybierz krok, aby przejść głębiej.')+
     `<div class="flowselect">${mark(t,20)}<strong>${esc(t.name)}</strong><select id="flowMethod" aria-label="Metoda">${ms.map(o=>`<option value="${o.i}" ${o.i===mi?'selected':''}>${esc(signature(o))}</option>`).join('')}</select>
-    ${system.endpointId(t.id,mi)>=0?btn('sysEndpoint:'+system.endpointId(t.id,mi),'route','Od żądania do odpowiedzi','outline','Przepływ'):''}
+    ${system.endpointId(t.id,mi)>=0?btn('sysEndpoint:'+system.endpointId(t.id,mi),'route','Pokaż przebieg wywołań','outline','Przepływ'):''}
     ${btn(sourceAct(t,m?.line||t.line),'code-xml','Pokaż kod','outline','Kod')}</div>
     ${variants.length?'<h4>Możliwe implementacje</h4>'+variants.join(''):''}
     ${prior.length?'<h4>Wywoływana przez</h4>'+prior.map((l,i)=>step(l,i,true)).join(''):''}
@@ -500,7 +502,7 @@ function catalog(){
     (list.length?list.map(({t,f,i})=>`<article class="catalog-row"><button data-act="${go(t,i)}">${spring?mark(t,20):icon('shapes',20)}
       <span><b>${esc(spring?f.detail:f.kind)}</b><small>${esc(fileOf(t).module)} · ${esc(t.name)}${i>=0?'.'+esc(t.methods[i].name)+'()':''}</small>${spring?'':'<p>'+esc(f.detail)+'</p>'}</span></button>
       ${!spring?btn('pOpen:'+patterns.findIndex(p=>p.f===f),'workflow','Otwórz diagram wzorca','outline','Diagram'):''}
-      ${section==='http'&&system.endpointId(t.id,i,f.detail)>=0?btn('sysEndpoint:'+system.endpointId(t.id,i,f.detail),'route','Od żądania do odpowiedzi','outline','Przepływ'):''}
+      ${system.endpointId(t.id,i,section==='http'?f.detail:'',f.line)>=0?btn('sysEndpoint:'+system.endpointId(t.id,i,section==='http'?f.detail:'',f.line),'route','Pokaż przebieg wywołań','outline','Przepływ'):''}
       ${i>=0?btn('trace:'+t.id+':'+i,'route','Zobacz przepływ'):''}${btn(sourceAct(t,f.line),'code-xml','Otwórz kod','outline','L'+f.line)}</article>`).join(''):'<p class="empty">Brak wyników w tym zakresie.</p>')
 }
 
@@ -674,7 +676,7 @@ function action(text,el){
       return graph()
     case 'moreLinks':limit+=4;return view()
     case 'features':return navigate({section:v,query:''})
-    case 'mode':return v==='journey'?system.action('sysLast'):navigate({mode:v,section:'',group:'',query:''})
+    case 'mode':return v==='journey'?system.action('sysHome'):navigate({mode:v,section:'',group:'',query:''})
     case 'module':return navigate({group:unique(types.filter(enabled).map(t=>fileOf(t).module))[id]})
     case 'jump':{
       const card=$('#group'+id)

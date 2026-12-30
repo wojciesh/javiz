@@ -1,6 +1,7 @@
 import {$,esc,icon,btn} from './ui.js'
 import {draw} from './graph.js'
 import {indexNetwork} from './network.js'
+import {flowStarts} from './starts.js'
 import {journeyView} from './journey.js'
 
 const palette=['#58dfc2','#80b5ff','#b599ff','#f9b666','#fa96c6','#7dd9ee','#a7d879','#fb967b']
@@ -16,8 +17,11 @@ export function systemView(project,host) {
   const {types,files,network}=project
   const graph=indexNetwork(project,host.visible)
   const {services,endpoints,internal,crosses,serviceOf,origins}=graph
-  const journey=journeyView(project,graph,host.dialog)
   const name=id=>services[serviceOf(id)]?.name||files[types[id].file].module
+  const starts=flowStarts(project,graph,name)
+  const {entries}=starts
+  const journey=journeyView(project,{...graph,endpoints:entries},host.dialog)
+  let inFlows=false
   const groups=services.map((s,i)=>({
     ...s,i,
     entries:endpoints.flatMap((e,id)=>serviceOf(e.type)===i?[{...e,id}]:[]),
@@ -28,16 +32,16 @@ export function systemView(project,host) {
   const related=groups.filter(s=>s.sent.length||s.received.length)
   const order=[...related,...groups.filter(s=>!related.includes(s))]
   let term='',onlyCross=false,open=new Set(),current=-1
-  let lastEndpoint=Math.max(0,endpoints.findIndex(crosses))
+  const initial=Math.max(0,endpoints.findIndex(crosses))
   const source=(id,line)=>'source:'+types[id].file+':'+line
   const showMap=()=>host.navigate({mode:'system',query:'',group:'',section:''})
   function go(id) {
-    const endpoint=endpoints[id]
+    const endpoint=entries[id]
     if(!endpoint)return
-    if((term&&!$('#serviceTree [data-act="sysEndpoint:'+id+'"]'))||(onlyCross&&!crosses(endpoint))){
+    if((term&&!$('#serviceTree [data-act="sysEndpoint:'+id+'"]'))||(onlyCross&&(endpoint.group||!crosses(endpoint)))){
       term='';onlyCross=false
     }
-    open.add(serviceOf(endpoint.type))
+    if(!endpoint.group)open.add(serviceOf(endpoint.type))
     if(innerWidth<=840)$('#sidebar').hidden=true
     host.navigate({mode:'system',query:id,group:'journey',section:'',focus:endpoint.type,mi:endpoint.method})
   }
@@ -46,9 +50,10 @@ export function systemView(project,host) {
     if(!items)return
     const searching=!!term||onlyCross
     let total=0
-    items.innerHTML=groups.map(s=>{
+    const tasks=inFlows&&!onlyCross?starts.sidebar(term,current):''
+    const http=groups.map(s=>{
       const list=s.entries.filter(e=>(!onlyCross||crosses(e))&&searchText(s.name+' '+e.verb+' '+e.path+' '+types[e.type].name+' '+types[e.type].methods[e.method].name).includes(term))
-      if(searching&&!list.length)return ''
+      if((searching||inFlows)&&!list.length)return ''
       total+=list.length
       const expanded=searching||open.has(s.i)
       return `<section class="serviceBranch" style="--c:${color(s.i)}">
@@ -60,27 +65,29 @@ export function systemView(project,host) {
           return `<button class="endpoint ${current===e.id?'chosen':''}" data-act="sysEndpoint:${e.id}" title="${esc(tip)}">
             ${verb(e.verb)}<span>${esc(e.path).replaceAll('/','<wbr>/')}</span>${crosses(e)?'<i title="Przechodzi do innego serwisu">'+icon('arrow-right-left',13)+'</i>':''}</button>`
         }).join('')||'<p class="empty">Brak endpointów HTTP.</p>':''}</section>`
-    }).join('')||'<p class="empty">Brak pasujących endpointów.</p>'
-    $('#serviceCount').textContent=endpointCount(total)
+    }).join('')
+    items.innerHTML=tasks+(tasks&&http?'<h4 class="http-title">Endpointy HTTP</h4>':'')+http||'<p class="empty">Brak pasujących wejść.</p>'
+    $('#serviceCount').textContent=inFlows?'Punkty startowe':endpointCount(total)
   }
-  function sidebar(query){
+  function sidebar(query,flows=inFlows){
+    inFlows=flows
     current=query===''?-1:Number(query)
-    if(current>=0)lastEndpoint=current
     const s=$('#sidebar'),scroll=$('#serviceTree')?.scrollTop||0
-    s.innerHTML=`<div class="pane-title"><strong>Endpointy</strong><span class="spacer"></span>${btn('hideTree','panel-left','Ukryj mikroserwisy')}</div>
-      <button class="map-link ${current<0?'chosen':''}" data-act="sysMap">${icon('network',17)} Mapa systemu<span class="spacer"></span>${services.length}</button>
-      <label class="endpoint-search">${icon('search',15)}<input id="endpointSearch" aria-label="Szukaj endpointu" placeholder="Szukaj endpointu…" value="${esc(term)}"></label>
+    s.innerHTML=`<div class="pane-title"><strong>${inFlows?'Przepływ':'Endpointy'}</strong><span class="spacer"></span>${btn('hideTree','panel-left','Ukryj mikroserwisy')}</div>
+      ${inFlows?`<button class="map-link ${current<0?'chosen':''}" data-act="sysHome">${icon('route',17)} Przegląd przepływów<span class="spacer"></span>${entries.length}</button>`:''}
+      <button class="map-link ${current<0&&!inFlows?'chosen':''}" data-act="sysMap">${icon('network',17)} Mapa systemu<span class="spacer"></span>${services.length}</button>
+      <label class="endpoint-search">${icon('search',15)}<input id="endpointSearch" aria-label="${inFlows?'Szukaj przepływu':'Szukaj endpointu'}" placeholder="${inFlows?'Szukaj przepływu':'Szukaj endpointu'}…" value="${esc(term)}"></label>
       <button class="cross-filter ${onlyCross?'checked':''}" data-act="sysCross" aria-pressed="${onlyCross}">${icon('arrow-right-left',15)} Między serwisami <small>${endpoints.filter(crosses).length}</small></button>
       <div class="tree-title"><span id="serviceCount"></span><span class="spacer"></span>${btn('sysCollapse','chevrons-down-up','Zwiń wszystkie')}</div>
       <div id="serviceTree"></div>
       <div class="sys-key"><span>${icon('arrow-right-left',14)} Przepływ między serwisami</span>
       <button data-act="sysUnknown">${icon('circle-help',14)} Nieustalone cele <small>${network.transfers.filter(l=>l.target<0).length}</small></button></div>`
-    if(current>=0)open.add(serviceOf(endpoints[current].type))
-    $('#endpointSearch').oninput=e=>{term=searchText(e.target.value);lists()}
-    $('#endpointSearch').onkeydown=e=>{if(e.key==='Enter')$('#serviceTree .endpoint')?.click()}
+    if(current>=0&&!entries[current].group)open.add(serviceOf(entries[current].type))
+    $('#endpointSearch').oninput=e=>{term=searchText(e.target.value);lists();if(inFlows&&current<0){starts.select(0);starts.show(term,onlyCross)}}
+    $('#endpointSearch').onkeydown=e=>{if(e.key==='Enter')$('#serviceTree .endpoint, #serviceTree .job-entry')?.click()}
     lists()
     $('#serviceTree').scrollTop=scroll
-    $('.endpoint.chosen')?.scrollIntoView({block:'nearest'})
+    $('.endpoint.chosen,.job-entry.chosen')?.scrollIntoView({block:'nearest'})
   }
   function context(body) {
     const ctx=$('#context')
@@ -161,7 +168,10 @@ export function systemView(project,host) {
 
   function show(){
     $('.no-services')?.remove()
-    if(current<0){$('.journey')?.remove();overview()}
+    if(current<0&&inFlows){
+      context(icon('route',17)+'<strong>Przegląd przepływów</strong><span class="spacer"></span>'+btn('sysChoose','search','Wyszukaj w panelu bocznym','outline','Szukaj'))
+      starts.show(term,onlyCross)
+    }else if(current<0){$('#content').innerHTML='';overview()}
     else journey.show(current)
   }
   function action(act,id,i) {
@@ -176,10 +186,14 @@ export function systemView(project,host) {
         return
       }
       case 'sysEndpoint':return go(id)
-      case 'sysLast':return go(lastEndpoint)
+      case 'sysHome':
+        starts.select(0);onlyCross=false;term=''
+        return host.navigate({mode:'system',query:'',group:'journey',section:''})
+      case 'sysFilter':starts.select(id);return starts.show(term,onlyCross)
       case 'sysLink':return connections(serviceOf(network.transfers[id].from),[network.transfers[id]])
       case 'sysCross':
         onlyCross=!onlyCross;term=''
+        if(inFlows&&current<0){starts.select(0);starts.show(term,onlyCross)}
         return sidebar(current<0?'':current)
       case 'sysBranch':
         if(term||onlyCross){term='';onlyCross=false;open=new Set([id]);return sidebar(current<0?'':current)}
@@ -187,6 +201,7 @@ export function systemView(project,host) {
         return lists()
       case 'sysCollapse':
         open.clear();term='';onlyCross=false
+        if(inFlows&&current<0){starts.select(0);starts.show(term,onlyCross)}
         $('#endpointSearch').value=''
         $('.cross-filter').classList.remove('checked')
         $('.cross-filter').setAttribute('aria-pressed','false')
@@ -197,5 +212,6 @@ export function systemView(project,host) {
       default:return journey.action(act,id,i)
     }
   }
-  return {sidebar,show,action,go,initial:lastEndpoint,endpointId:(id,i,route)=>endpoints.findIndex(e=>e.type===id&&e.method===i&&(!route||route===e.verb+' '+e.path))}
+  return {sidebar,show,action,go,initial,entries,endpointId:(id,i,route,line)=>entries.findIndex(e=>e.type===id&&e.method===i&&
+    (route?route===e.verb+' '+e.path:!line||e.group&&e.line===line))}
 }

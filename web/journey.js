@@ -1,6 +1,7 @@
 import {$,esc,icon,btn,role} from './ui.js'
 import {businessPath,notes} from './business.js'
 import {integration} from './technology.js'
+import {triggerTitle} from './starts.js'
 import {scenarios} from './scenario.js'
 
 const colors=['#58dfc2','#80b5ff','#b599ff','#f9b666','#fa96c6','#7dd9ee','#a7d879','#fb967b']
@@ -43,11 +44,25 @@ export function journeyView(project,network,dialog){
     let label,glyph,tint
     switch(row.kind){
       case 'start':
+        if(endpoint.group){
+          label=endpoint.caption;glyph=endpoint.glyph;tint=endpoint.tint
+          const raw=endpoint.label+(endpoint.detail?' · '+endpoint.detail:'')
+          result.headline=prefs.all?raw:triggerTitle(endpoint)
+          result.tip=raw+' · L'+endpoint.line
+          break
+        }
         label='Żądanie HTTP';glyph='log-in';tint='#54dfc4'
         result.headline=strip(model.plan.summary)||endpoint.path
         result.sub=normal
         break
       case 'finish':
+        if(endpoint.group){
+          label='Koniec przebiegu';glyph='circle-check';tint='#7fdeaa'
+          result.headline=model.truncated?'Przekroczono limit analizy':model.result.failed?'Przerwano zadanie':
+            endpoint.group==='schedule'?'Koniec pojedynczego wykonania':'Zakończenie zadania'
+          if(endpoint.body&&!model.steps.length)result.note='Nie ustalono dalszych wywołań'
+          break
+        }
         label='Odpowiedź HTTP';glyph='circle-check';tint='#7fdeaa'
         result.headline=model.truncated?'Przekroczono limit analizy':model.result.failed?'Brak poprawnego zwrotu':status(model.result)
         result.sub=model.truncated||model.result.failed?'Sprawdź warunki scenariusza':bodyType(model.result)
@@ -251,7 +266,7 @@ export function journeyView(project,network,dialog){
     const number=special?icon(s.kind==='start'?'play':'check',14):String(i).padStart(2,'0')
     const visibleService=i===0||shown[i-1].service!==s.service||special||s.kind==='remote'||s.kind==='reply'
     const stepHeader=`<span class="j-label">${esc(s.label)}</span>${s.tech?'<span class="j-brand">'+esc(s.tech.name)+'</span>':''}${visibleService?'<span class="j-service">'+esc(s.serviceName)+'</span>':''}${hint}`
-    const route=s.kind==='start'?`<span class="j-path">${verb(endpoint.verb)} <code>${esc(endpoint.path)}</code></span>`:''
+    const route=s.kind==='start'&&!endpoint.group?`<span class="j-path">${verb(endpoint.verb)} <code>${esc(endpoint.path)}</code></span>`:''
     if(s.kind==='decision')return `<li class="j-step j-decision" id="step-${i}" data-index="${i}" style="--j:${s.tint}">
       <button class="j-number" data-act="sysStep:${i}" title="Krok ${i}">${number}</button>
       ${branch(s,prefs.picks,false)}
@@ -272,7 +287,7 @@ export function journeyView(project,network,dialog){
   function drawHeader(){
     const ctx=$('#context')
     for(const child of [...ctx.children])if(!child.classList.contains('history'))child.remove()
-    ctx.insertAdjacentHTML('beforeend',`<button class="endpoint-label" data-act="sysChoose" title="Wybierz endpoint">${verb(endpoint.verb)}<span class="truncate">${esc(endpoint.path)}</span>${icon('chevron-down',14)}</button>
+    ctx.insertAdjacentHTML('beforeend',`<button class="endpoint-label" data-act="sysChoose" title="Wybierz przepływ">${endpoint.group?icon(endpoint.glyph):verb(endpoint.verb)}<span class="truncate">${esc(endpoint.path)}</span>${icon('chevron-down',14)}</button>
       <span class="spacer"></span><div class="segments journey-toggle">
       ${btn('sysLogic','layers','Pokaż logikę biznesową',!prefs.all?'checked':'','Logika biznesowa')}
       ${btn('sysTechnical','list-tree','Pokaż wszystkie rozpoznane kroki i warunki',prefs.all?'checked':'','Szczegóły')}</div>
@@ -289,7 +304,7 @@ export function journeyView(project,network,dialog){
     if(!choices){
       const summary=shown.map((r,i)=>{
         const title=r.kind==='decision'?r.sub+' · '+r.headline:['start','finish','remote','reply','message','async','cycle','rules','statement'].includes(r.kind)?
-          (r.kind==='start'?'Żądanie HTTP':r.kind==='finish'?r.headline:r.kind==='remote'?'HTTP → '+r.headline:r.kind==='reply'?'Powrót do '+r.target:r.headline)
+          (r.kind==='start'?r.label:r.kind==='finish'?r.headline:r.kind==='remote'?'HTTP → '+r.headline:r.kind==='reply'?'Powrót do '+r.target:r.headline)
           :!prefs.all?r.headline:r.kind==='external'?r.title:types[r.id].methods[r.mi].name+'()'
         return `<button class="j-short" data-act="sysStep:${i}" style="--j:${r.tint}" title="${esc(r.headline+' · '+r.sub)}">
           <span>${icon(r.glyph,14)}</span><span class="truncate">${esc(title)}</span></button>`
@@ -349,7 +364,7 @@ export function journeyView(project,network,dialog){
     index=id;endpoint=network.endpoints[id];prefs=stateFor(id)
     model=engine.run(endpoint,prefs.picks)
     const {root,plan,result}=model
-    const start={kind:'start',id:root.id,mi:endpoint.method,line:plan.line||model.m.line,service:engine.service(root.id),business:true}
+    const start={kind:'start',id:root.id,mi:endpoint.method,line:endpoint.group?endpoint.line:plan.line||model.m.line,service:engine.service(root.id),business:true}
     const steps=prefs.all?model.steps:businessPath(types,model.steps,start)
     if(!prefs.all){
       model.choices=steps.filter(s=>s.kind==='decision').map(s=>{
@@ -372,7 +387,7 @@ export function journeyView(project,network,dialog){
           <button data-act="sysOptions" title="Założenia przebiegu">${icon('git-branch',15)} ${name} ${icon('chevron-down',13)}</button>
           <span>${count(shown.length-2)}</span><span class="j-static" title="Przewidywana kolejność na podstawie kodu źródłowego">· Analiza statyczna</span><span class="spacer"></span>
           <button data-act="sysFold" hidden title="Zwiń wszystkie gałęzie">${icon('fold-vertical',14)} Zwiń gałęzie</button>
-          ${btn('sysStep:'+(shown.length-1),'arrow-down','Przejdź do odpowiedzi','j-result',model.truncated?'Niepełna analiza':result.status?'HTTP '+esc(result.status):'Odpowiedź')}</div>
+          ${btn('sysStep:'+(shown.length-1),'arrow-down','Przejdź do końca','j-result',model.truncated?'Niepełna analiza':result.status?'HTTP '+esc(result.status) :endpoint.group?'Koniec':'Odpowiedź')}</div>
         <ol class="j-diagram">${shown.map(card).join('')}</ol>
       </div>
     </div><div class="j-rail"></div></div>`

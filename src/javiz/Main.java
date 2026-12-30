@@ -18,6 +18,7 @@ public final class Main {
         Map.entry("index.html","text/html"), Map.entry("style.css","text/css"),
         Map.entry("app.js","text/javascript"), Map.entry("graph.js","text/javascript"),
         Map.entry("system.js","text/javascript"), Map.entry("network.js","text/javascript"),
+        Map.entry("starts.js","text/javascript"),
         Map.entry("journey.js","text/javascript"), Map.entry("scenario.js","text/javascript"),
         Map.entry("patterns.js","text/javascript"),
         Map.entry("technology.js","text/javascript"),

@@ -20,7 +20,7 @@ export async function preview(sample,run){
     page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
     page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
     await page.goto(url.toString().trim())
-    await page.locator('.node:visible,.j-start').first().waitFor()
+    await page.locator('.node:visible,.j-start,.flow-home').first().waitFor()
     await page.evaluate(()=>document.fonts.ready)
     await run(page,errors)
   } finally {

@@ -94,3 +94,5 @@ v1.6.0 finał · menu projektu → Przykłady 22 wzorców, pattern-catalog (3 pl
 v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza harmonogramów i wątków, tematyczne demo z wyborem w dialogu, audyt detektorów na obu próbkach i poziom pewności. Commity etapami.
 
 1.7 · Launches + program.triggers, 12 wejść w test/fixtures/tasks. build -Test OK. Wstępnie 28+93 poza HTTP. Dalej panel i scenariusze.
+
+1.7 · panel Przepływ, system i flows OK, Edge starts OK, 52+28 i 34+93. Dalej demo, audyt, paczka.
