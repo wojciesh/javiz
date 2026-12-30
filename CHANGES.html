@@ -61,11 +61,18 @@
 
   <header>
     <h1>Javiz</h1>
-    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.6.0 · 30 grudnia 2026</p>
+    <p class="muted">Lokalny eksplorator projektów Java i Spring Boot · 1.7.0 · 30 grudnia 2026</p>
   </header>
 
   <section>
     <h2>Wydania</h2>
+    <article>
+      <h3>2026-12-30 — <span class="changed">Javiz 1.7.0 · przepływy automatyczne i Kino Orbita</span></h3>
+      <ul>
+        <li>Przegląd przepływów obejmuje żądania HTTP, zadania cykliczne, pracę w tle, zdarzenia i uruchomienie aplikacji. Wzorce mają oddzielne wskaźniki pewności rozpoznania i obsadzenia ról.</li>
+        <li>Pakiet Windows zawiera kod demonstracyjnego kina, katalog przykładów 22 wzorców i serwis zamówień. Do przeglądania wystarcza dołączone środowisko Javy.</li>
+      </ul>
+    </article>
     <article>
       <h3>2026-12-30 — <span class="changed">Pewność rozpoznania wzorców</span></h3>
       <ul>
@@ -269,7 +276,8 @@
   <section>
     <h2>Pierwsze uruchomienie</h2>
     <ol>
-      <li>Po zbudowaniu paczki uruchom <code>build\1.6.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
+      <li>Po zbudowaniu paczki uruchom <code>build\1.7.0\Javiz\Javiz.exe</code>. Zachowaj obok niego foldery <code>app</code> i <code>runtime</code>. Aplikacja otworzy w domyślnej przeglądarce lokalny projekt pokazowy <code>order-service</code>.</li>
+      <li>Kliknij nazwę projektu i wybierz <strong>Kino Orbita · demo 26 wzorców</strong>. Użyj przycisku <strong>Otwórz demo</strong> albo <strong>Wybierz folder demo…</strong>. Drugie polecenie otwiera okno systemowe w katalogu <code>kino-orbita</code>. Zatwierdź cały katalog wraz z plikiem <code>pom.xml</code>.</li>
       <li>Kliknij <strong>Otwórz projekt</strong> i wybierz katalog nadrzędny modułów. Analizator pomija m.in. <code>target</code>, <code>build</code>, <code>out</code> i katalogi narzędzi. Oczekuje plików Java w UTF-8. Testy można włączyć w filtrach. Przycisk historii obok <strong>Otwórz projekt</strong> wyświetla ostatnio otwarte katalogi.</li>
       <li>Jeżeli projekt zawiera endpointy, Javiz otworzy <strong>Przepływ</strong>. Pierwszeństwo ma endpoint z wykrytym przejściem do innego serwisu. Wyszukaj inną trasę w panelu po lewej.</li>
       <li>Wyszukaj symbol lub fragment źródła przez <code>Ctrl K</code>. W widoku <strong>Zależności</strong> wybierz klasę w drzewie, aby zmienić centrum grafu. Kliknięcie metody otworzy szczegóły. Kliknięcie przewodu pokaże źródło relacji. Wróć skrótem <code>Alt ←</code>.</li>
@@ -280,6 +288,8 @@
   <section>
     <h2>Jak czytać diagram przepływu</h2>
     <ol>
+      <li>Kliknij kartę <strong>Przepływ</strong>, aby otworzyć przegląd. Wybierz kategorię lub wpisz w polu wyszukiwania nazwę metody, wyzwalacza lub fragment ścieżki. W projekcie <code>kino-orbita</code> porównaj <code>POST /reservations</code>, płatność oraz harmonogram <code>TicketOffice.releaseExpired()</code>.</li>
+      <li>W przypadku zadania diagram pokazuje pojedyncze wykonanie. Dla harmonogramu <strong>Szczegóły</strong> pokazują parametry zapisane w źródle. Przy <code>@Async</code> i <code>Thread.run()</code> kod wymaga wywołania. Nie każde zadanie działa cyklicznie.</li>
       <li>W przykładzie <code>order-service</code> wybierz <code>POST /api/orders</code>. W logice biznesowej zobaczysz zapis oraz decyzję o płatności. Przełącz na <strong>Szczegóły</strong>. Pierwszy warunek sprawdza poprawność kwoty. Zielona odpowiedź <strong>Nie</strong> prowadzi do zapisu zamówienia.</li>
       <li>Kliknij przerywaną gałąź <strong>Tak</strong>, aby zobaczyć wyjątek przy nieprawidłowej kwocie. Ponowne kliknięcie zwija tę gałąź. Możesz otworzyć kilka gałęzi jednocześnie, także wewnątrz innych. Przycisk <strong>Zwiń gałęzie</strong> nad diagramem zamknie je wszystkie.</li>
       <li>W projekcie <code>cn-mediaconnector</code> wybierz <code>GET /api/v1/locators/layers</code>. W <strong>Szczegółach</strong> pod warunkiem <code>nonNull(cached)</code> rozwiń <strong>Tak</strong>, aby porównać zwrot z pamięci podręcznej z wywołaniem <code>config-service</code>.</li>
@@ -304,14 +314,29 @@
       <li>Przybliż rolę implementacji. Na poziomie <strong>Klasy</strong> zobaczysz jej konkretne typy. Wybierz klasę pod diagramem. W widoku <strong>Metody</strong> kliknij operację, np. <code>resolve()</code>.</li>
       <li>Na poziomie <strong>Kod</strong> zmieniaj implementacje strzałkami pod klockiem. Javiz wyszukuje tę samą nazwę operacji. Jeżeli nazwy się powtarzają, sprawdź sygnaturę. Kliknij numer wiersza, aby otworzyć cały plik.</li>
     </ol>
+    <p>Trzy słupki oznaczają wysoką pewność, dwa średnią, a jeden niską. Filtr po lewej pozwala wybrać poziom. Na diagramie obok oceny znajduje się uzasadnienie. Przykładowo w kinie zależność między <code>TicketOffice</code>, <code>Payments</code> i <code>CounterAdapter</code> sugeruje port, ale sam podział na pakiety nie potwierdza granicy domeny.</p>
     <div class="note">Wynik 3/3 mówi, że dla każdej roli udało się wskazać kandydata. Analiza statyczna nie rozstrzyga, czy autor celowo użył danego wzorca ani która implementacja zostanie wybrana w czasie działania.</div>
   </section>
   <section>
     <h2>Weryfikacja wydania</h2>
+    <p>Test paczki 1.7.0 w Edge objął oba tryby przepływu dla 177 punktów startowych oraz otwarcie 120 diagramów wzorców w dwóch projektach. Liczby w tabeli dotyczą kodu produkcyjnego. Ostatnie dwie kolumny porównują wyniki analizy wzorców przed korektą reguł i po niej.</p>
+    <table>
+      <thead><tr><th>Projekt</th><th>HTTP</th><th>Harmonogramy</th><th>Wątki</th><th>Zdarzenia</th><th>Start</th><th>Wzorce 1.6</th><th>Wzorce 1.7</th></tr></thead>
+      <tbody>
+        <tr><td>cn-mediaconnector</td><td>52</td><td>4</td><td>1</td><td>9</td><td>14</td><td>110</td><td>66</td></tr>
+        <tr><td>daletAssetIndexer</td><td>34</td><td>24</td><td>14</td><td>10</td><td>15</td><td>114</td><td>54</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>W konektorze <code>DefaultTagService</code> łączy warstwy przez interfejsy. Dwa moduły zawierają po dwa adaptery danych drzewa kategorii. Zewnętrzny kontrakt obniża pewność tych dopasowań.</li>
+      <li>W indeksatorze <code>DaletPagedScanListener</code> jest odbiorcą powiadomień. Metoda <code>DefaultLocatorLogCycle.run()</code> zwracająca wynik cyklu przestała być automatycznie uznawana za polecenie.</li>
+      <li>W projekcie <code>kino-orbita</code> sprawdzono 29 diagramów obejmujących wszystkie 26 rodzajów wzorców oraz 87 przejść od roli do kodu. Systemowy wybór folderu zwrócił katalog demonstracyjny dołączony do paczki.</li>
+    </ul>
+    <div class="note">Przegląd obejmował analizę podejrzanych dopasowań, wyszukanie pominiętych struktur i testy regresji. Nie ma ręcznie oznaczonego pełnego zbioru prawidłowych odpowiedzi. Wyniki pozostają wskazówkami do sprawdzenia w kodzie.</div>
     <p>W paczce 1.5.0 w Edge sprawdzono 52 endpointy konektora oraz 34 indeksatora. Dla każdego z nich oba tryby kończyły się tą samą odpowiedzią. W konektorze widok biznesowy pokazał łącznie 290 kroków z 3489, a w indeksatorze 211 z 11 051. Liczby pomijają karty wejścia i odpowiedzi. Porównanie sprawdza spójność prezentacji, a poprawność ścieżki zależy od analizy statycznej.</p>
     <p>Sprawdzono nawigację z ikon do źródeł, zwijanie rozgałęzień, schematy niewykrytych wzorców, przełączanie projektów po restarcie i zachowanie dotychczasowego indeksu po próbie otwarcia usuniętego folderu.</p>
     <p>W paczce 1.6.0 sprawdzono 22 rodzaje wzorców w projekcie <code>pattern-catalog</code>. Dla 26 wystąpień przetestowano 78 przejść od roli do kodu. Osobne testy analizatora obejmują dziewięć wariantów implementacji i próbki, dla których oczekiwany jest brak dopasowań.</p>
-    <p>Bez plików testowych sprawdzono 110 diagramów w <code>cn-mediaconnector</code> i 114 w <code>daletAssetIndexer</code>. Wśród 22 wzorców projektowych znaleziono kandydatów odpowiednio dla 6 i 8 rodzajów. Liczby diagramów obejmują również schematy architektoniczne i dostęp do danych.</p>
+    <p>W wersji 1.6.0 bez plików testowych sprawdzono 110 diagramów w <code>cn-mediaconnector</code> i 114 w <code>daletAssetIndexer</code>. Wśród 22 wzorców projektowych znaleziono kandydatów odpowiednio dla 6 i 8 rodzajów. Liczby diagramów obejmują również schematy architektoniczne i dostęp do danych.</p>
     <p>W wersji 1.3.0 przetestowano w Edge otwarcie diagramu i grafu każdego z 52 endpointów projektu <code>cn-mediaconnector</code>. Dla przepływów z rozgałęzieniami sprawdzono rozwinięcie pierwszej alternatywy. Osobne testy objęły kilka gałęzi naraz, zagnieżdżony warunek, niezależne zwijanie, zmianę ścieżki po trafieniu w cache oraz odpowiedzi HTTP 200, 204 i 400.</p>
     <p>W Windows przy skalowaniu 125% sprawdzono, czy systemowy dialog jest na pierwszym planie, czy ma właściwe okno nadrzędne i czy działa w trybie <code>PerMonitorV2</code>.</p>
     <p>Na osobnych przykładach sprawdzono kolejność wywołań zagnieżdżonych i powtórzonych, status 201, wcześniejszy zwrot, pominięcie obsługi wyjątków, wykonanie <code>finally</code>, granice zadań asynchronicznych, komunikację przez Kafkę, rekurencję i niejednoznaczne trasy.</p>
@@ -330,6 +355,7 @@
 npm ci
 npm test</code></pre>
     <p>Test diagramów można uruchomić dla wskazanych projektów poleceniem <code>node test/patterns.mjs "ścieżka do projektu" "ścieżka do drugiego projektu"</code>.</p>
+    <p>Przegląd oraz diagramy zadań automatycznych sprawdza <code>node test/starts.mjs "katalog konektora" "katalog indeksatora"</code>.</p>
     <p>Oba tryby dla wszystkich endpointów projektów testowych sprawdza <code>node test/flows.mjs "katalog konektora" "katalog indeksatora"</code>.</p>
     <p>Źródła aplikacji znajdują się w <code>src/javiz</code> i <code>web</code>. Lokalne zasoby można odtworzyć poleceniem <code>npm run assets</code>. Licencje dołączono w plikach <a href="web/Inter.LICENSE">Inter</a> oraz <a href="web/Lucide.LICENSE">Lucide</a>.</p>
   </section>

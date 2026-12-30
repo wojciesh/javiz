@@ -16,7 +16,7 @@ if ($Test) {
     Invoke-JavizBuildTool java @('-ea','-cp','out/test;out','javiz.PatternTest')
 }
 if (!$Package) { return }
-$version = '1.6.0'
+$version = '1.7.0'
 $dest = Join-Path $PSScriptRoot "build/$version"
 if (Test-Path -LiteralPath "$dest/Javiz") {
     $dest = Join-Path $dest (Get-Date -Format 'yyyyMMdd-HHmmss')

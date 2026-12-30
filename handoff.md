@@ -104,3 +104,7 @@ v1.7 · dev od 46bf1fc. Cele — dashboard Przepływu HTTP i automaty, analiza h
 1.7 · poprawka synchronicznych Executorów. Edge 28 + 63 poza HTTP, 86 HTTP OK. Dalej pewność i paczka.
 
 1.7 · oznaczenia, filtr i uzasadnienia pewności. Test cinema + model OK. Dalej wersja 1.7.0 i testy paczki.
+
+1.7 · build -Test -Package OK. EXE desktop i diagramy 120, Kino Orbita 87 przejść do kodu, wybór systemowy IDOK, system, flows OK. Domknąć starts, ZIP, CHANGES i push.
+
+1.7.0 finał · EXE Edge npm, patterns 66 i 54, system, browser, flows 86, starts 91 + 13 fixture OK. build\1.7.0 ZIP 196 wpisów, oba skróty zaktualizowane, podglądy obok. CHANGES 6 sekcji, 2 linki OK. Obie próbki czyste. Statyczne heurystyki, bez gwarancji kompletności.
