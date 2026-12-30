@@ -6,3 +6,4 @@ node_modules/
 *.class
 *.jar
 *.lnk
+/kino-orbita/target/

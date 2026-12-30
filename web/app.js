@@ -68,7 +68,7 @@ async function request(path,body) {
 async function load(path) {
   const loading=$('#loading')
   loading.hidden=false
-  loading.querySelector('span').textContent=path==='open'?'Wybierz katalog projektu w oknie systemowym…':'Wczytywanie indeksu…'
+  loading.querySelector('span').textContent=path==='open'||path==='cinema-folder'?'Wybierz katalog projektu w oknie systemowym…':'Wczytywanie indeksu…'
   try {
     const response=await request(path)
     if(response.status===204)return
@@ -648,11 +648,15 @@ function action(text,el){
   if(modal.open&&!['prevMatch','nextMatch'].includes(a))modal.close()
   if(a.startsWith('sys'))return system.action(a,id,i)
   switch(a){
-    case 'open':case 'refresh':case 'demo':case 'catalog':return load(a)
+    case 'open':case 'refresh':case 'demo':case 'catalog':case 'cinema':case 'cinema-folder':return load(a)
+    case 'chooseDemo':return showDialog('Kino Orbita · projekt demonstracyjny',
+      '<p>Sprzedaż biletów od rezerwacji miejsc po płatność i wydanie biletu. Projekt zawiera 26 wzorców i harmonogram zwalniania miejsc.</p>'+
+      btn('cinema','circle-play','Otwórz Kino Orbita','primary','Otwórz demo')+' '+
+      btn('cinema-folder','folder-open','Wybierz folder demo w oknie systemowym','outline','Wybierz folder demo…'))
     case 'retry':return load('index')
     case 'recent':return projectMenu(el)
     case 'reopen':return load('recent/'+v)
-    case 'project':return projectMenu(el,btn('open','folder-open','Otwórz projekt','','Otwórz projekt')+btn('refresh','refresh-cw','Odśwież indeks','','Odśwież indeks')+btn('demo','boxes','Projekt przykładowy','','Projekt przykładowy')+
+    case 'project':return projectMenu(el,btn('open','folder-open','Otwórz projekt','','Otwórz projekt')+btn('refresh','refresh-cw','Odśwież indeks','','Odśwież indeks')+btn('chooseDemo','circle-play','Otwórz demo rezerwacji i sprzedaży biletów','','Kino Orbita · demo 26 wzorców')+btn('demo','boxes','Projekt przykładowy','','Projekt przykładowy')+
       btn('catalog','shapes','Otwórz przykłady wszystkich 22 wzorców','','Przykłady 22 wzorców'))
     case 'settings':return menu(el,'<h4>Ustawienia widoku</h4>'+option('map','Minimapa')+option('boiler','Pokaż boilerplate')+option('tests','Pokaż testy')+option('values','Typy danych i sygnatury')+btn('help','circle-help','Pomoc','','Pomoc i skróty'))
     case 'filters':return menu(el,'<h4>Zakres indeksu</h4>'+option('tests','Pokaż testy')+option('boiler','Pokaż boilerplate')+option('values','Typy danych i sygnatury')+

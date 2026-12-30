@@ -27,7 +27,7 @@ public final class Main {
         Map.entry("ui.js","text/javascript"), Map.entry("icons.svg","image/svg+xml"),
         Map.entry("inter.woff2","font/woff2"), Map.entry("inter-ext.woff2","font/woff2"),
         Map.entry("logo.svg","image/svg+xml"));
-    private final Path demo, catalog;
+    private final Path demo, catalog, cinema;
     private final RecentProjects recent = new RecentProjects();
     private final AtomicBoolean busy = new AtomicBoolean();
     private final AtomicLong lastActive = new AtomicLong(System.currentTimeMillis());
@@ -38,6 +38,7 @@ public final class Main {
         Path location = Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
         demo = location.resolve("order-service");
         catalog = location.resolve("pattern-catalog");
+        cinema = location.resolve("kino-orbita");
     }
 
     public static void main(String[] args) throws Exception {
@@ -61,7 +62,7 @@ public final class Main {
 
     private Session load(Path dir) throws IOException {
         dir = dir.toRealPath();
-        boolean isDemo = dir.equals(demo) || dir.equals(catalog);
+        boolean isDemo = dir.equals(demo) || dir.equals(catalog) || dir.equals(cinema);
         Snapshot data = new Analyzer().analyze(dir,isDemo);
         String revision = UUID.randomUUID().toString();
         byte[] response = ("{\"rev\":\""+revision+"\",\"data\":"+Model.json(data.index())+"}").getBytes(StandardCharsets.UTF_8);
@@ -123,14 +124,15 @@ public final class Main {
                 }
                 try { respond(req,200,snapshot.data.sources().get(Integer.parseInt(parts[2]))); }
                 catch (IndexOutOfBoundsException | NumberFormatException e) { respond(req,404,"Nieznany plik."); }
-            } else if (Set.of("open","demo","catalog","refresh").contains(path) || path.startsWith("recent/")) {
+            } else if (Set.of("open","demo","catalog","cinema","cinema-folder","refresh").contains(path) || path.startsWith("recent/")) {
                 if (!busy.compareAndSet(false,true)) { respond(req,409,"Trwa już otwieranie projektu."); return; }
                 try {
                     Path folder = switch (path) {
                         case "demo" -> demo;
                         case "catalog" -> catalog;
+                        case "cinema" -> cinema;
                         case "refresh" -> snapshot.path();
-                        case "open" -> selectDirectory(snapshot);
+                        case "open","cinema-folder" -> selectDirectory(snapshot,path.equals("cinema-folder"));
                         default -> recent.resolve(path.substring("recent/".length()));
                     };
                     if (folder == null && path.startsWith("recent/")) {
@@ -157,13 +159,13 @@ public final class Main {
         }
     }
 
-    private Path selectDirectory(Session session) throws Exception {
-        Path start = session.data.index().demo() ? Path.of(System.getProperty("user.home"),"Documents") : session.path().getParent();
+    private Path selectDirectory(Session session,boolean startInDemo) throws Exception {
+        Path start = startInDemo ? cinema : session.data.index().demo() ? Path.of(System.getProperty("user.home"),"Documents") : session.path().getParent();
         if (System.getProperty("os.name").startsWith("Windows")) {
             Path folderPicker = demo.resolveSibling("FolderPicker.exe");
             if (!Files.isRegularFile(folderPicker)) folderPicker = demo.resolveSibling("out").resolve("FolderPicker.exe");
             if (Files.isRegularFile(folderPicker)) {
-                Process process = new ProcessBuilder(folderPicker.toString()).start();
+                Process process = new ProcessBuilder(folderPicker.toString(),cinema.toString(),startInDemo?"demo":"project").start();
                 String output = new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8).trim();
                 if (process.waitFor()==0) return output.isBlank() ? null : Path.of(output);
             }
@@ -176,6 +178,11 @@ public final class Main {
             chooser.setDialogTitle("Wybierz katalog projektu Java");
             chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
             chooser.setAcceptAllFileFilterUsed(false);
+            if(Files.isDirectory(cinema)){
+                JButton shortcut=new JButton("Demo · Kino Orbita");
+                shortcut.addActionListener(e->chooser.setSelectedFile(cinema.toFile()));
+                chooser.setAccessory(shortcut);
+            }
             if (chooser.showOpenDialog(null)==JFileChooser.APPROVE_OPTION) selected.set(chooser.getSelectedFile().toPath());
         });
         return selected.get();

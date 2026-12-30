@@ -54,6 +54,12 @@ public class PatternTest {
             }
             assert found.equals(Set.of(entry.getValue().split(" "))) : entry+" wykryto "+found;
         }
+        Index cinema=new Analyzer().analyze(Path.of("kino-orbita"),true).index();
+        assert cinema.warnings().isEmpty();
+        Set<String> kinds=new HashSet<>(expected.keySet());
+        kinds.addAll(List.of("Porty i adaptery","Architektura warstwowa","Warstwa aplikacyjna","Repository"));
+        for(Type t:cinema.types())for(Finding f:t.patterns())kinds.remove(f.kind());
+        assert kinds.isEmpty() : "Kino Orbita, brakuje " + kinds;
         Index negative=new Analyzer().analyze(Path.of("test/fixtures/patterns"),false).index();
         assert negative.warnings().isEmpty();
         for (Type t:negative.types()) assert t.patterns().isEmpty() : t.name()+t.patterns();

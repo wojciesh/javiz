@@ -31,6 +31,7 @@ internal static class FolderPicker
         void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string name);
         void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string name);
         void GetResult(out IShellItem item);
+        void AddPlace(IShellItem item, uint alignment);
     }
 
     [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"),
@@ -65,8 +66,24 @@ internal static class FolderPicker
         }
     }
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SHCreateItemFromParsingName(string path, IntPtr context, ref Guid iid, out IShellItem item);
+
+    private static void AddDemo(IFileDialog dialog, string path, bool startInDemo) {
+        if (!Directory.Exists(path)) return;
+        Guid iid = typeof(IShellItem).GUID;
+        IShellItem shortcut;
+        if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out shortcut) != 0) return;
+        try {
+            if (startInDemo) dialog.SetFolder(shortcut);
+            else dialog.AddPlace(shortcut, 1); // FDAP_TOP, tylko w tym oknie
+        }
+        catch (COMException) { /* Okno nadal pozwala wybrać katalog ręcznie. */ }
+        finally { Marshal.ReleaseComObject(shortcut); }
+    }
+
     [STAThread]
-    public static int Main() {
+    public static int Main(string[] args) {
         try {
             var dialog = (IFileDialog)new FileOpenDialog();
             uint flags;
@@ -74,6 +91,7 @@ internal static class FolderPicker
             // FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_DONTADDTORECENT
             dialog.SetOptions(flags | 0x20 | 0x40 | 0x800 | 0x2000000);
             dialog.SetTitle("Javiz — wybierz katalog projektu Java");
+            if (args.Length >= 1) AddDemo(dialog, args[0], args.Length > 1 && args[1] == "demo");
             int result = ShowDialog(dialog);
             if (result == unchecked((int)0x800704C7)) return 0;
             Marshal.ThrowExceptionForHR(result);

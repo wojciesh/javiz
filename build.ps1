@@ -29,6 +29,8 @@ $null = New-Item -Type Directory -Path $inputFolder
 Invoke-JavizBuildTool javac (@('--release','21','-encoding','UTF-8','-d',$classes) + $sources)
 Invoke-JavizBuildTool jar @('--create','--file',"$inputFolder/javiz.jar",'--main-class','javiz.Main','-C',$classes,'.','web')
 Copy-Item -Recurse -LiteralPath 'order-service','pattern-catalog' -Destination $inputFolder
+$cinema = New-Item -Type Directory -Path "$inputFolder/kino-orbita"
+Copy-Item -Recurse -LiteralPath 'kino-orbita/src','kino-orbita/pom.xml' -Destination $cinema.FullName
 Copy-Item -LiteralPath 'out/FolderPicker.exe' -Destination $inputFolder
 Invoke-JavizBuildTool jpackage @('--type','app-image','--name','Javiz','--app-version',$version,'--dest',$dest,
     '--input',$inputFolder,'--main-jar','javiz.jar','--main-class','javiz.Main','--icon','web/logo.ico',
