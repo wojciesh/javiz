@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "assets": "node tools/assets.mjs",
-    "test": "node test/pattern-model.mjs && node test/design-patterns.mjs && node test/browser.mjs && node test/recent.mjs && node test/starts.mjs && node test/cinema.mjs && node test/configuration.mjs"
+    "test": "node test/pattern-model.mjs && node test/design-patterns.mjs && node test/browser.mjs && node test/recent.mjs && node test/starts.mjs && node test/cinema.mjs && node test/configuration.mjs && node test/scenes.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.2.6",

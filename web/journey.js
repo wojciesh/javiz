@@ -3,6 +3,7 @@ import {businessPath,notes} from './business.js'
 import {integration} from './technology.js'
 import {triggerTitle} from './starts.js'
 import {scenarios} from './scenario.js'
+import {sceneViewer} from './scenes.js'
 
 const colors=['#58dfc2','#80b5ff','#b599ff','#f9b666','#fa96c6','#7dd9ee','#a7d879','#fb967b']
 const color=i=>colors[i]||colors[i%colors.length]||'#b7c8e1'
@@ -29,6 +30,7 @@ function strip(text){return text?.replace(/\.$/,'').replace(/\s+/g,' ').trim()||
 
 export function journeyView(project,network,dialog){
   const engine=scenarios(project,network)
+  const viewer=sceneViewer(project,network.endpoints,engine)
   const {types}=project
   const states=new Map()
   const forks=[]
@@ -291,6 +293,7 @@ export function journeyView(project,network,dialog){
       <span class="spacer"></span><div class="segments journey-toggle">
       ${btn('sysLogic','layers','Pokaż logikę biznesową',!prefs.all?'checked':'','Logika biznesowa')}
       ${btn('sysTechnical','list-tree','Pokaż wszystkie rozpoznane kroki i warunki',prefs.all?'checked':'','Szczegóły')}</div>
+      ${btn('sysScenes','shapes','Wizualizacje przepływu','outline scene-open','Wizualizacje')}
       ${btn('sysRail','panel-right','Przebieg i wybór wariantów','outline mobile-rail')}`)
   }
   function drawRail(){
@@ -362,6 +365,7 @@ export function journeyView(project,network,dialog){
     jump=null
     forks.length=0
     index=id;endpoint=network.endpoints[id];prefs=stateFor(id)
+    if(prefs.scene)return viewer.show(endpoint,prefs)
     model=engine.run(endpoint,prefs.picks)
     const {root,plan,result}=model
     const start={kind:'start',id:root.id,mi:endpoint.method,line:endpoint.group?endpoint.line:plan.line||model.m.line,service:engine.service(root.id),business:true}
@@ -398,6 +402,8 @@ export function journeyView(project,network,dialog){
   function action(act,id,arm){
     if(!prefs)return
     switch(act){
+      case 'sysScenes':prefs.scene='team';return show(index)
+      case 'sysDiagram':prefs.scene='';return show(index)
       case 'sysAlt':return toggleBranch(id,arm)
       case 'sysFold':
         reader.querySelectorAll('.j-alt[aria-expanded="true"]').forEach(button=>{

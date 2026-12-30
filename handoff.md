@@ -1,5 +1,11 @@
 # Javiz
 
+3 · Zespół gotowy. Java -Test, Edge test/scenes.mjs OK. Skrót lokalny Javiz - wizualizacje.lnk → Javiz.cmd kino-orbita. Dalej 2 Miasto.
+
+2026-12-30 · feature/wizualizacje-przeplywow od dev 2afe236. „javiz 2” → build/1.8.0/Wizualizacje.html. Kolejno 3 Zespół, 2 Miasto, 1+4 Maszyna 3D z dwiema ścieżkami. Start z Przepływu. Każdy etap → test, commit, podgląd.
+
+Analiza · journeyView + scenarios.run + patternIndex. Guard KasaBiletowa L63 → przywrocStan + throw L65. Brak propagacji do HTTP → poprawić w 1+4.
+
 2026-12-29 · Start. katalog javiz pusty, brak Git. Serena aktywna. JDK 25, Node 24, PowerShell 7.
 Cel — lokalny eksplorator Java/Spring Boot 3/4, wyłącznie odczyt. Wybór folderu → indeks AST → graf → źródła.
 Próba — <katalog projektu cn-mediaconnector>, 1245 plików Java przed filtrami. Bez zmian w projekcie wejściowym.
